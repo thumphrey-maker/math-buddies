@@ -20,7 +20,7 @@ function newP(name, g, skin = 0, hair = 0, hc = 0, eye = 0) {
  const girl = g === 'girl';
  return {id: 'p' + Date.now() + R(100, 999), name, g, skin, hair, hc, eye, coins: 10, level: 0, rec: [], fast: 0, retry: [],
   eq: {top: girl ? 't-pink' : 't-blue', bottom: 'b-jeans', dress: girl ? 'd-sun' : null, shoes: 's-white', head: null, face: null, neck: null, back: null, hand: null, pet: null, bg: 'meadow', house: null},
-  deco: [], owned: FREE.slice(), total: 0, right: 0, streak: 0, best: 0, log: [], lessons: {}, trial: {}, adv: {}, mast: {}, known: {}, sst: {}, alerts: [], placed: 0, weak: {}, snooze: 0, taught: {}, ups: 0, tro: {}, troQ: [], cnt: {p: 0, l: 0, t: 0, a: 0}, tst: 0, tbest: 0, reps: {}, day: {d: '', n: 0, open: false}, auto: false};
+  deco: [], owned: FREE.slice(), total: 0, right: 0, streak: 0, best: 0, log: [], lessons: {}, trial: {}, adv: {}, mast: {}, known: {}, sst: {}, alerts: [], placed: 0, weak: {}, snooze: 0, taught: {}, ups: 0, tro: {}, troQ: [], cnt: {p: 0, l: 0, t: 0, a: 0}, fresh: [], tst: 0, tbest: 0, reps: {}, day: {d: '', n: 0, open: false}, auto: false};
 }
 function fix(p) { const d = newP(p.name || 'Buddy', p.g || 'boy'); for (const k in d) if (p[k] === undefined) p[k] = d[k]; p.eq = Object.assign({}, d.eq, p.eq); FREE.forEach(k => p.owned.includes(k) || p.owned.push(k)); if (p.level >= M.L.length) p.level = M.L.length - 1; }
 /* ---------------- keeping progress safe ----------------
@@ -30,7 +30,7 @@ function fix(p) { const d = newP(p.name || 'Buddy', p.g || 'boy'); for (const k 
    - A copy is also made once a week. The last 4 copies are kept and can be restored from Grown-ups.
    - Save data that can't be read is copied aside, never thrown away.
    - save() refuses to write fewer players than were there, unless a grown-up deleted one or restored a backup. */
-const APPV = 8;
+const APPV = 9;
 const SNAPS = KEY + '.snaps';
 function snaps() { try { const l = JSON.parse(localStorage.getItem(SNAPS) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
 function snapshot(raw, why, v) {
@@ -171,7 +171,7 @@ function checkTrophies(p) {
  ALLTRO.forEach(t => {
   if (p.tro[t.id] || !troOk(t, p)) return;
   p.tro[t.id] = Date.now(); got = true;
-  t.gift.forEach(k => p.owned.includes(k) || p.owned.push(k));
+  t.gift.forEach(k => { if (!p.owned.includes(k)) p.owned.push(k); if (!p.fresh.includes(k)) p.fresh.push(k); });
   p.troQ.push(t.id);
   if (t.uber) note(p, 'trophy', t.id, `${p.name} won all ${TROPHIES.length} trophies and unlocked the Galaxy Champion outfit and Rainbow Phoenix. Big deal: that's months of steady practice. Worth a real-life high five.`);
   else note(p, 'trophy', t.id, `${p.name} won the "${t.n}" trophy (${t.how.toLowerCase()}) and unlocked the ${A.IT[t.gift[0]].n}.`);
@@ -198,12 +198,12 @@ function showTrophy(done) {
   const champ = Object.assign({}, L, {eq: Object.assign({}, p.eq, {head: 'u-crown', back: 'u-cape', shoes: 'u-champ', top: 'u-champ', bottom: 'u-champ', dress: p.g === 'girl' ? 'u-champ' : null, hand: null, face: null, neck: null})});
   show(`<div class="uber"><h2>GALAXY CHAMPION!</h2><p style="font-size:20px">You won all ${TROPHIES.length} trophies! That's the biggest prize in Math Buddies.</p><div class="uberstage"><svg viewBox="0 -40 200 340" class="uberkid">${A.char(champ, 'happy')}</svg><svg viewBox="-68 -115 136 120" class="uberpet"><g class="pidle">${A.pet('phoenix')}</g></svg></div><p style="font-size:18px">You get the <b>Champion outfit</b>, the <b>Aurora cape</b>, the <b>Champion crown</b> and the <b>Rainbow Phoenix</b>!</p><div class="btns"><button class="big go" id="tw">Wear it all!</button><button class="big alt" id="tl">Later</button></div></div>`);
   speak('Galaxy Champion! You won every trophy!');
-  $('tw').onclick = () => { ['top:u-champ', 'bottom:u-champ', 'head:u-crown', 'back:u-cape', 'shoes:u-champ', 'pet:phoenix'].concat(p.g === 'girl' ? ['dress:u-champ'] : []).forEach(k => wear(p, A.IT[k])); p.eq.hand = null; p.eq.face = null; p.eq.neck = null; save(); hide(); drawScene(); drawTop(); setTimeout(() => { kidAct('flip'); petAct('spin'); petSay('You are a CHAMPION!'); fx('star', 158, 120, 12); }, 80); showTrophy(done); };
+  $('tw').onclick = () => { ['top:u-champ', 'bottom:u-champ', 'head:u-crown', 'back:u-cape', 'shoes:u-champ', 'pet:phoenix'].concat(p.g === 'girl' ? ['dress:u-champ'] : []).forEach(k => wear(p, A.IT[k])); p.eq.hand = null; p.eq.face = null; p.eq.neck = null; p.fresh = p.fresh.filter(k => !t.gift.includes(k)); save(); hide(); drawScene(); drawTop(); setTimeout(() => { kidAct('flip'); petAct('spin'); petSay('You are a CHAMPION!'); fx('star', 158, 120, 12); }, 80); showTrophy(done); };
  } else {
   sfx.win();
-  show(`<h2>New trophy!</h2><div class="trohero">${TROPHY_SVG()}<div><b>${esc(t.n)}</b><span>${esc(t.how)}</span></div></div><p style="font-size:20px">You unlocked:</p><div class="gifts">${items.map(it => `<div class="gift">${A.icon(it, L)}<b>${esc(it.n)}</b></div>`).join('')}</div><p class="mute">Only trophy winners can get this. It's in your ${items[0].s === 'bg' ? 'Home' : 'Closet'} now.</p><div class="btns"><button class="big go" id="tw">${items[0].s === 'pet' ? 'Bring it along!' : items[0].s === 'bg' ? 'Go there now!' : 'Wear it now!'}</button><button class="big alt" id="tl">Later</button></div>`);
+  show(`<h2>New trophy!</h2><div class="trohero">${TROPHY_SVG()}<div><b>${esc(t.n)}</b><span>${esc(t.how)}</span></div></div><p style="font-size:20px">You unlocked:</p><div class="gifts">${items.map(it => `<div class="gift">${A.icon(it, L)}<b>${esc(it.n)}</b></div>`).join('')}</div><p class="mute">Only trophy winners can get this. Find it any time in your ${items[0].s === 'bg' ? 'Home' : 'Closet'}: look for the <b>NEW!</b> sign.</p><div class="btns"><button class="big go" id="tw">${items[0].s === 'pet' ? 'Bring it along!' : items[0].s === 'bg' ? 'Go there now!' : 'Wear it now!'}</button><button class="big alt" id="tl">Later</button></div>`);
   speak(`New trophy! ${t.n}! You unlocked the ${items[0].n}.`);
-  $('tw').onclick = () => { items.forEach(it => wear(p, it)); save(); hide(); drawScene(); drawTop(); setTimeout(() => { if (items[0].s === 'pet') { petAct('hop'); petSay(items[0].say); } else { kidAct('twirl'); kidSay('Look at me!'); } }, 80); showTrophy(done); };
+  $('tw').onclick = () => { items.forEach(it => wear(p, it)); p.fresh = p.fresh.filter(k => !t.gift.includes(k)); save(); hide(); drawScene(); drawTop(); setTimeout(() => { if (items[0].s === 'pet') { petAct('hop'); petSay(items[0].say); } else { kidAct('twirl'); kidSay('Look at me!'); } }, 80); showTrophy(done); };
  }
  $('tl').onclick = () => { hide(); showTrophy(done); };
 }
@@ -221,6 +221,24 @@ const checkDue = p => !!p.placed && Date.now() - p.placed > MONTH;
 const checkStart = p => p.placed ? Math.max(0, p.level - 3) : 0;
 /* First check starts at the skills from the grade before, and steps down if they miss there. */
 const GRADE_START = [0, 4, 8, 15]; // K, 1st, 2nd, 3rd+: Counting, Adding up to 10, Adding up to 20, Adding big numbers
+/* The one thing to do next, in kid words. Everything else on the menu is optional. */
+function nextStep(p) {
+ const sg = suggestion(p), got = Math.min(5, Math.max(0, p.rec.filter(x => x === 2).length - p.rec.filter(x => x === 0).length)), top = p.level >= M.L.length - 1;
+ if (sg) return {sg, got, icon: sg.kind === 'lesson' ? ICONS.les : ICONS.pra, title: sg.kind === 'place' ? (p.placed ? 'Monthly level check' : 'Find your level!') : `${sg.kind === 'lesson' ? 'Lesson' : 'Check-up'}: ${M.L[sg.lv].n}`, why: sg.why};
+ return {got, icon: ICONS.pra, title: `Practice: ${M.L[p.level].n}`, why: top ? "You're at the top level! Keep your skills sharp." : `Get ${5 - got} more ${5 - got === 1 ? 'star' : 'stars'} to reach Level ${p.level + 2}!`};
+}
+const CAT_ICON = {look: '\ud83d\ude42', top: '\ud83d\udc55', dress: '\ud83d\udc57', bottom: '\ud83d\udc56', shoes: '\ud83d\udc5f', head: '\ud83c\udfa9', face: '\ud83d\udc53', neck: '\ud83e\udde3', back: '\ud83e\uddb8', hand: '\ud83c\udf88', pet: '\ud83d\udc36', bg: '\ud83c\udfde\ufe0f', house: '\ud83c\udfe0', deco: '\ud83c\udf37'};
+const freshOf = p => p.fresh.filter(k => p.owned.includes(k) && A.IT[k]);
+const tabOf = s => ['bg', 'house', 'deco'].includes(s) ? 'home' : 'closet';
+let FINDING = false;
+function findNew() {
+ const p = P(), f = freshOf(p); if (!f.length) return;
+ const it = A.IT[f[0]]; stopRun(); TAB = tabOf(it.s); if (TAB === 'home') HCAT = it.s; else CAT = it.s; PREV = null; FINDING = true; drawScene(); render();
+}
+function drawTabs() {
+ const p = P(); if (!p) return; const f = freshOf(p);
+ document.querySelectorAll('[data-tab]').forEach(b => { const n = b.dataset.tab === 'math' ? 0 : f.filter(k => tabOf(A.IT[k].s) === b.dataset.tab).length; if (n) b.dataset.n = n; else delete b.dataset.n; });
+}
 function suggestion(p) {
  if (!p.placed && p.total < 15) return {lv: 0, kind: 'place', why: "A quick check to find the right level for you. It starts easy!"};
  if (checkDue(p)) return {lv: 0, kind: 'place', why: "It's been a month! Let's see how much you've grown."};
@@ -342,7 +360,7 @@ function drawTop() {
  const p = P(); if (!p) return;
  $('coins').innerHTML = COIN + `<span>${p.coins}</span>`;
  $('who').innerHTML = `<svg class="head" viewBox="30 30 140 140">${A.char(Object.assign(look(p), {eq: Object.assign({}, p.eq, {back: null, hand: null})}))}</svg>${esc(p.name)}`;
- $('snd').textContent = S.mute ? 'Sound off' : 'Sound on';
+ $('snd').textContent = S.mute ? 'Sound off' : 'Sound on'; drawTabs();
  const d = dayInfo(p);
  $('chestb').innerHTML = d.n >= GOAL && !d.open && !(RUN && RUN.mode === 'trial') ? '<button class="pill chest" id="chestgo">Open your chest!</button>' : '';
 }
@@ -385,9 +403,9 @@ setInterval(() => {
 
 /* ---------------- tabs ---------------- */
 let TAB = 'math', MV = 'menu', CAT = 'look', HCAT = 'bg';
-document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { TAB = b.dataset.tab; PREV = null; if (TAB !== 'math') stopRun(); drawScene(); render(); }));
+document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { TAB = b.dataset.tab; PREV = null; { const p = P(), f = p ? freshOf(p).map(k => A.IT[k]).filter(it => tabOf(it.s) === TAB) : []; if (f.length) { const cur = TAB === 'home' ? HCAT : CAT; if (!f.some(it => it.s === cur)) { if (TAB === 'home') HCAT = f[0].s; else CAT = f[0].s; } FINDING = true; } } if (TAB !== 'math') stopRun(); drawScene(); render(); }));
 function render() {
- document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === TAB));
+ document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === TAB)); drawTabs();
  if (TAB === 'math') renderMath(); else if (TAB === 'closet') renderShop(true); else renderShop(false);
 }
 
@@ -406,15 +424,18 @@ function renderMath() {
  if (MV === 'adv') return renderMap();
  if (MV === 'skills') return renderSkills();
  if (MV === 'trophies') return renderTrophies();
- const d = dayInfo(p), lv = M.L[p.level];
- $('view').innerHTML = `<div class="row"><span class="tag">Level ${p.level + 1}</span><b>${esc(lv.n)}</b></div>
+ const d = dayInfo(p), nx = nextStep(p), f = freshOf(p), top = p.level >= M.L.length - 1;
+ $('view').innerHTML = `${f.length ? `<button class="newprize" data-findnew><span class="gi">\ud83c\udf81</span><span><b>You got ${f.length === 1 ? 'a new prize' : f.length + ' new prizes'}!</b><span>Tap to find ${f.length === 1 ? 'it' : 'them'}</span></span></button>` : ''}
+ <div class="next"><div class="row"><span class="tag">Level ${p.level + 1}</span><b>${esc(M.L[p.level].n)}</b><button class="say" id="saynext" aria-label="Read it to me">${SPK}</button></div>
+ ${top ? '' : `<div class="path"><span>Level ${p.level + 1}</span>${starsHTML(nx.got, 5)}<span>Level ${p.level + 2}</span></div>`}
+ <button class="go-next" data-next>${nx.icon}<span class="gt"><span>Your next step</span><b>${esc(nx.title)}</b><span>${esc(nx.why)}</span></span><span class="gob">GO!</span></button></div>
+ <div class="lbl">More ways to play</div>
  <div class="modes">
   <button class="mode m-adv" data-mv="adv">${ICONS.adv}<b>Adventure</b><span>Beat stages and boss battles</span></button>
   <button class="mode m-les" data-mv="lessons">${ICONS.les}<b>Lessons</b><span>Learn it step by step</span></button>
   <button class="mode m-tri" data-mv="trial">${ICONS.tri}<b>Timed Trial</b><span>60 seconds. Beat your best!</span></button>
   <button class="mode m-pra" data-mv="practice">${ICONS.pra}<b>Practice</b><span>Gets harder as you get better</span></button>
  </div>
- ${(() => { const sg = suggestion(p); return sg ? `<button class="sugg" data-sg="${sg.lv}" data-kind="${sg.kind}"><span class="mute">Try this next</span><b>${sg.kind === 'place' ? (p.placed ? 'Monthly level check' : 'Find your level!') : `${sg.kind === 'lesson' ? 'Lesson' : 'Check-up'}: ${esc(M.L[sg.lv].n)}`}</b><span>${esc(sg.why)}</span></button>` : ''; })()}
  <button class="skillsb" data-mv="skills"><b>My skills</b><span>${(() => { const L = skillList(p), st = L.filter(s => s.st === 'star').length; return `${st} of ${L.length} super stars`; })()}</span></button>
  <button class="skillsb trob" data-mv="trophies"><b>Trophies</b><span>${(() => { const w = TROPHIES.filter(t => p.tro[t.id]).length, nx = TROPHIES.find(t => !p.tro[t.id]); return p.tro.uber ? 'Galaxy Champion!' : `${w} of ${TROPHIES.length} won${nx ? ` · Next: ${esc(nx.how.toLowerCase())}` : ''}`; })()}</span></button>
  <div class="daily"><div class="row"><b>Today's treasure chest</b><span class="mute" style="margin-left:auto">${Math.min(d.n, GOAL)} of ${GOAL} questions</span></div><div class="bar"><span style="width:${Math.min(100, d.n / GOAL * 100)}%"></span></div>${d.open ? '<span class="mute">Opened today. Come back tomorrow for a new one!</span>' : ''}</div>`;
@@ -424,6 +445,10 @@ $('view').addEventListener('click', e => {
  const b = e.target.closest('button'); if (!b) return;
  if (b.dataset.mv) { const v = b.dataset.mv; if (v === 'practice') startRun({mode: 'practice'}); else { MV = v; renderMath(); } return; }
  if (b.dataset.menu !== undefined) { stopRun(); MV = 'menu'; drawScene(); renderMath(); return; }
+ const p = P();
+ if (b.dataset.next !== undefined) { const sg = nextStep(p).sg; if (!sg) return startRun({mode: 'practice'}); if (sg.kind === 'place') return placeIntro(); startRun(sg.kind === 'drill' ? {mode: 'lesson', level: sg.lv, drill: true} : {mode: 'lesson', level: sg.lv}); return; }
+ if (b.dataset.findnew !== undefined) return findNew();
+ if (b.id === 'saynext') { const nx = nextStep(p); speak(`Your next step: ${nx.title}. ${nx.why}`); return; }
  if (b.dataset.sg !== undefined) { const lv = +b.dataset.sg; if (b.dataset.kind === 'place') return placeIntro(); startRun(b.dataset.kind === 'drill' ? {mode: 'lesson', level: lv, drill: true} : {mode: 'lesson', level: lv}); return; }
  if (b.dataset.sk !== undefined) { const lv = +b.dataset.sk; startRun(b.dataset.how === 'learn' ? {mode: 'lesson', level: lv} : {mode: 'lesson', level: lv, drill: true}); return; }
  if (b.id === 'sayq') { speak(RUN && RUN.q ? (RUN.phase === 'learn' ? lessonSpeech() : RUN.hint ? hintSpeech() : M.say(RUN.q)) : ''); return; }
@@ -726,7 +751,7 @@ function finishAdv(win) {
   const firstWin = !p.adv[key];
   p.adv[key] = Math.max(p.adv[key] || 0, stars);
   bonus = firstWin ? (r.boss ? 30 : 5) : 2;
-  if (r.boss) { const it = A.IT[W.boss.gift]; if (it && !p.owned.includes(it.key)) { p.owned.push(it.key); gift = `<p style="font-size:20px">You won the <b>${esc(it.n)}</b>! Find it in the ${it.s === 'pet' ? 'Pets' : 'Closet'}.</p><div style="display:flex;justify-content:center">${A.icon(it, look(p)).replace('<svg', '<svg width="120" height="110"')}</div>`; } else if (firstWin) { bonus += 60; gift = '<p>You already have the prize, so here are 60 extra coins!</p>'; } }
+  if (r.boss) { const it = A.IT[W.boss.gift]; if (it && !p.owned.includes(it.key)) { p.owned.push(it.key); p.fresh.push(it.key); gift = `<p style="font-size:20px">You won the <b>${esc(it.n)}</b>! Find it in the ${it.s === 'pet' ? 'Pets' : 'Closet'}.</p><div style="display:flex;justify-content:center">${A.icon(it, look(p)).replace('<svg', '<svg width="120" height="110"')}</div>`; } else if (firstWin) { bonus += 60; gift = '<p>You already have the prize, so here are 60 extra coins!</p>'; } }
   if (!r.boss && stars >= 2 && r.level > p.level) { p.ups += r.level - p.level; p.level = r.level; p.rec = []; p.retry = []; }
   p.coins += bonus; sfx.win(); confetti(); celebrate(true);
  } else { sfx.no(); kidAct('hmm'); }
@@ -815,16 +840,18 @@ function renderShop(closet) {
  const p = P(); if (!p) return;
  const cats = SHOP_CATS[closet ? 'closet' : 'home'];
  let cur = closet ? CAT : HCAT; if (!cats.some(c => c[0] === cur)) cur = cats[0][0];
- let h = `<div class="cats" role="group" aria-label="Sections">${cats.map(([k, n]) => `<button class="chip" data-c="${k}" aria-pressed="${k === cur}">${n}</button>`).join('')}</div>`;
+ let h = `<div class="cats" role="group" aria-label="Sections">${cats.map(([k, n]) => { const nn = freshOf(p).filter(x => A.IT[x].s === k).length; return `<button class="chip" data-c="${k}" aria-pressed="${k === cur}"${nn ? ` data-n="${nn}"` : ''}><span class="ci">${CAT_ICON[k] || ''}</span>${n}</button>`; }).join('')}</div>`;
  if (PREV && PREV.earn) h += `<div class="tryon"><span>Trying on: ${esc(PREV.n)}</span><span>Trophy prize! ${esc(earnHow(PREV))} to win it.</span><button id="nobuy">Okay</button></div>`;
  else if (PREV) { const need = PREV.p - p.coins; h += `<div class="tryon"><span>Trying on: ${esc(PREV.n)}</span>${need <= 0 ? `<button class="buy" id="buy">Buy for ${PREV.p} coins</button>` : `<span>You need ${need} more coins. Play some math!</span>`}<button id="nobuy">${need <= 0 ? 'Not now' : 'Okay'}</button></div>`; }
  if (cur === 'look') h += `<div class="lbl">My name</div><div class="row namer"><input type="text" id="rn" maxlength="14" autocomplete="off" value="${esc(p.name)}" aria-label="My name"><button class="chip" id="rnok">Save name</button></div>` + lookEditor(p, false);
  else {
   const L = look(p);
-  h += `<div class="grid">${A.I.filter(i => i.s === cur).map(it => { const own = p.owned.includes(it.key), on = isOn(p, it), poor = !own && p.coins < it.p, lockd = !own && it.earn; return `<button class="item ${on ? 'on' : ''} ${poor ? 'poor' : ''} ${lockd ? 'earn' : ''}" data-k="${it.key}">${A.icon(it, L)}<span class="nm">${esc(it.n)}</span><span class="pr">${on ? (/top|bottom|dress|shoes|head|face|neck|back|hand/.test(it.s) ? 'Wearing' : it.s === 'pet' ? 'With you' : 'In use') : own ? 'Yours' : lockd ? `${LOCK} Trophy` : COIN + it.p}</span></button>`; }).join('')}</div>`;
+  h += `<div class="grid">${A.I.filter(i => i.s === cur).map(it => { const own = p.owned.includes(it.key), on = isOn(p, it), poor = !own && p.coins < it.p, lockd = !own && it.earn, nw = own && p.fresh.includes(it.key); return `<button class="item ${on ? 'on' : ''} ${poor ? 'poor' : ''} ${lockd ? 'earn' : ''} ${nw ? 'new' : ''}" data-k="${it.key}">${nw ? '<span class="newtag">NEW!</span>' : ''}${A.icon(it, L)}<span class="nm">${esc(it.n)}</span><span class="pr">${on ? (/top|bottom|dress|shoes|head|face|neck|back|hand/.test(it.s) ? 'Wearing' : it.s === 'pet' ? 'With you' : 'In use') : own ? 'Yours' : lockd ? `${LOCK} Trophy` : COIN + it.p}</span></button>`; }).join('')}</div>`;
   if (cur === 'dress') h += '<p class="mute">Tap the dress you are wearing to switch back to a top and pants.</p>';
  }
  $('view').innerHTML = h;
+ { const ac = $('view').querySelector('.cats .chip[aria-pressed=true]'); if (ac) ac.scrollIntoView({block: 'nearest', inline: 'center'}); }
+ if (FINDING) { FINDING = false; const nw = $('view').querySelector('.item.new'); if (nw) setTimeout(() => nw.scrollIntoView({block: 'center', behavior: RM.matches ? 'auto' : 'smooth'}), 60); }
 }
 $('view').addEventListener('click', e => {
  if (TAB === 'math') return;
@@ -836,7 +863,7 @@ $('view').addEventListener('click', e => {
  if (b.dataset.k) {
   const it = A.IT[b.dataset.k]; if (!it) return;
   if (!p.owned.includes(it.key)) { PREV = it; drawScene(); render(); setTimeout(() => { kidAct(it.s === 'pet' ? 'wow' : 'twirl'); if (it.s === 'pet') petAct('hop'); }, 40); tone(700, .08, 'triangle'); return; }
-  PREV = null;
+  PREV = null; p.fresh = p.fresh.filter(k => k !== it.key);
   if (it.s === 'dress' && p.eq.dress === it.id) { p.eq.dress = null; }
   else if (isOn(p, it) && /top|bottom|shoes|bg/.test(it.s)) { /* already wearing; keep */ }
   else { const st = applyItem({eq: p.eq, deco: p.deco}, it); p.eq = st.eq; p.deco = st.deco; }

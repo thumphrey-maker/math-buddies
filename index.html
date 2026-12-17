@@ -121,6 +121,19 @@ header h1{font-size:clamp(28px,4vw,40px);font-weight:800;margin-right:auto;text-
 .item .pr svg,.coin{width:17px;height:17px}
 .item.on{border-color:var(--good)}.item.on .pr{color:var(--good)}
 .item.earn{border:3px dashed #e0b23a;background:linear-gradient(160deg,var(--soft),light-dark(#fff6d8,#3a3320))}.item.earn .pr{color:#b58500}.item.earn .pr svg{width:15px;height:15px}
+.tabs button,.chip{position:relative}.ti{font-size:30px;margin-right:8px;line-height:1}.ci{font-size:22px;margin-right:6px}
+.tabs{flex-wrap:nowrap;gap:10px}.tabs button{flex:1;min-height:66px;font-size:22px;border-radius:20px;display:flex;align-items:center;justify-content:center;padding:6px 10px}
+.cats{padding:10px 8px 6px}.cats .chip{min-height:52px;font-size:17px;padding:6px 16px;display:flex;align-items:center}
+.tabs button[data-n]::after,.chip[data-n]::after{content:attr(data-n);position:absolute;top:-7px;right:-7px;min-width:22px;height:22px;border-radius:11px;background:#e8413c;color:#fff;font-size:13px;font-weight:800;display:grid;place-items:center;padding:0 5px;box-shadow:0 0 0 2px var(--panel)}
+.item{position:relative}.item.new{border-color:#e8413c}.newtag{position:absolute;top:-8px;left:-6px;background:#e8413c;color:#fff;font-weight:800;font-size:13px;padding:2px 8px;border-radius:10px;transform:rotate(-8deg);z-index:1}
+.newprize{display:flex;align-items:center;gap:12px;text-align:left;background:linear-gradient(135deg,#ff6b8b,#ff9f43);color:#fff;border-radius:20px;padding:10px 16px;box-shadow:0 5px 0 #c94a3a}.newprize .gi{font-size:40px}.newprize b{font-size:22px;display:block}
+.next{background:var(--soft);border-radius:22px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.path{display:flex;align-items:center;gap:8px;justify-content:center;font-weight:800;font-size:15px}.path .stars i{width:28px;height:28px}
+.go-next{display:flex;align-items:center;gap:12px;text-align:left;background:#2fb36b;color:#fff;border-radius:20px;padding:12px 14px;box-shadow:0 6px 0 #1d7a45;min-height:96px}
+.go-next svg{width:58px;height:58px;flex:none}.go-next .gt{display:flex;flex-direction:column;flex:1;gap:1px}.go-next .gt>span:first-child{font-size:14px;font-weight:800;opacity:.85;text-transform:uppercase;letter-spacing:.04em}.go-next b{font-size:24px;line-height:1.1}
+.gob{background:#fff;color:#1d7a45;font-weight:800;font-size:22px;border-radius:16px;padding:8px 14px;flex:none}
+@media (prefers-reduced-motion:no-preference){.go-next{animation:soft 2.4s ease-in-out infinite}.newprize{animation:soft 1.6s ease-in-out infinite}.item.new{animation:soft 1.4s ease-in-out infinite}}
+@keyframes soft{50%{transform:scale(1.025)}}
 .skillsb.trob{background:linear-gradient(135deg,light-dark(#fff3d6,#3a3320),light-dark(#ffe3b0,#4a3a1a))}
 .tros{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
 .tro{display:flex;align-items:center;gap:10px;background:var(--soft);border-radius:18px;padding:8px 10px}
@@ -259,9 +272,9 @@ input[type=text]{font:inherit;font-size:22px;padding:8px 14px;border-radius:16px
   <div class="stage" id="scene"></div>
   <div class="panel">
    <div class="tabs" role="group" aria-label="Sections">
-    <button data-tab="math" aria-pressed="true">Math</button>
-    <button data-tab="closet" aria-pressed="false">Closet</button>
-    <button data-tab="home" aria-pressed="false">Home</button>
+    <button data-tab="math" aria-pressed="true"><span class="ti" aria-hidden="true">🧮</span>Math</button>
+    <button data-tab="closet" aria-pressed="false"><span class="ti" aria-hidden="true">👕</span>Closet</button>
+    <button data-tab="home" aria-pressed="false"><span class="ti" aria-hidden="true">🏠</span>Home</button>
    </div>
    <div id="view"></div>
   </div>
