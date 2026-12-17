@@ -18,6 +18,11 @@ Each child's progress is stored only on their own device. Deleting the Home Scre
 2. Tap Share, then Add to Home Screen.
 3. Always open it from the Home Screen icon.
 
+## Keeping progress safe
+
+Progress saves after every answer. Grown-ups can save a backup file and restore it (Grown-ups, Backup), and the app
+keeps automatic copies before each update. Rules every update must follow are in [SAVES.md](SAVES.md).
+
 ## Tests
 
 ```bash
@@ -26,6 +31,12 @@ node tests/math.test.js
 
 ```bash
 node tests/teach.test.js
+```
+
+This one needs Playwright with Chromium, and must pass before every update:
+
+```bash
+node tests/saves.test.js
 ```
 
 The font is Baloo 2, under the SIL Open Font License (see `fonts/OFL.txt`).

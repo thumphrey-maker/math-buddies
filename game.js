@@ -23,9 +23,29 @@ function newP(name, g, skin = 0, hair = 0, hc = 0, eye = 0) {
   deco: [], owned: FREE.slice(), total: 0, right: 0, streak: 0, best: 0, log: [], lessons: {}, trial: {}, adv: {}, mast: {}, known: {}, sst: {}, alerts: [], placed: 0, weak: {}, snooze: 0, taught: {}, ups: 0, tro: {}, troQ: [], cnt: {p: 0, l: 0, t: 0, a: 0}, tst: 0, tbest: 0, reps: {}, day: {d: '', n: 0, open: false}, auto: false};
 }
 function fix(p) { const d = newP(p.name || 'Buddy', p.g || 'boy'); for (const k in d) if (p[k] === undefined) p[k] = d[k]; p.eq = Object.assign({}, d.eq, p.eq); FREE.forEach(k => p.owned.includes(k) || p.owned.push(k)); if (p.level >= M.L.length) p.level = M.L.length - 1; }
+/* ---------------- keeping progress safe ----------------
+   Rules for every future update (see SAVES.md):
+   - The save always lives under KEY. Never rename KEY, never delete a field, only add with a default (fix() fills them in).
+   - Bump APPV every release. The first time a new version opens, it copies the old save aside before touching it.
+   - A copy is also made once a week. The last 4 copies are kept and can be restored from Grown-ups.
+   - Save data that can't be read is copied aside, never thrown away.
+   - save() refuses to write fewer players than were there, unless a grown-up deleted one or restored a backup. */
+const APPV = 8;
+const SNAPS = KEY + '.snaps';
+function snaps() { try { const l = JSON.parse(localStorage.getItem(SNAPS) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
+function snapshot(raw, why, v) {
+ if (!raw) return;
+ const l = snaps().filter(x => x.raw !== raw); l.unshift({d: Date.now(), why, v: v || 0, raw});
+ for (let n = 4; n > 0; n--) { try { localStorage.setItem(SNAPS, JSON.stringify(l.slice(0, n))); return; } catch (e) {} } // storage full: keep fewer copies
+}
 function load() {
- let s = null;
- try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+ let s = null; const raw = localStorage.getItem(KEY);
+ try { s = JSON.parse(raw); } catch (e) {}
+ if (raw && (!s || !Array.isArray(s.ps))) { snapshot(raw, 'damaged'); s = null; } // keep unreadable data aside, never lose it
+ if (s && Array.isArray(s.ps) && s.ps.length) {
+  if ((s.appv || 0) !== APPV) snapshot(raw, 'update', s.appv || 0); // copy before this version changes anything
+  else if (!snaps().some(x => Date.now() - x.d < 7 * 864e5)) snapshot(raw, 'weekly', APPV);
+ }
  if (!s || !Array.isArray(s.ps)) {
   s = {ps: [], cur: null, mute: false, lv: 2};
   try { // bring players over from the first version
@@ -37,12 +57,19 @@ function load() {
   const mv = i => i <= 10 ? i : i === 11 ? 12 : i === 12 ? 11 : i + 2, mvObj = o => { const n = {}; for (const k in o || {}) n[mv(+k)] = o[k]; return n; };
   s.ps.forEach(p => { p.level = mv(p.level | 0); p.lessons = mvObj(p.lessons); p.trial = mvObj(p.trial); p.retry = []; p.rec = []; });
  }
- s.lv = 2;
+ s.lv = 2; s.appv = APPV;
+ s.ps = s.ps.filter(p => p && typeof p === 'object');
  s.ps.forEach(fix);
  return s;
 }
 let S = load();
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+let savedN = S.ps.length, shrinkOK = false;
+const allowShrink = () => { shrinkOK = true; };
+const save = () => {
+ if (S.ps.length < savedN && !shrinkOK) return; // a bug must never be able to save away a player
+ shrinkOK = false; savedN = S.ps.length;
+ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+};
 const T = window.MBTeach;
 
 /* ---------------- skill tracking ----------------
@@ -102,7 +129,7 @@ function syncSkill(p, lv) {
  if (si.st === 'star' && prev && prev !== 'check') note(p, 'star', lv, `${p.name} is now strong at ${nm}.`);
  if (si.st === 'check') note(p, 'check', lv, `${nm} hasn't been practiced in over a week. The app will bring it back for a check-up.`);
 }
-const NEEDS_YOU = ['help', 'down', 'check', 'place', 'together']; // good news shows in the list but doesn't add to the red count
+const NEEDS_YOU = ['help', 'down', 'check', 'place', 'together', 'backup']; // good news shows in the list but doesn't add to the red count
 const unseen = () => S.ps.reduce((n, p) => n + (p.alerts || []).filter(a => !a.seen && NEEDS_YOU.includes(a.type)).length, 0);
 function drawBadge() { const n = unseen(); $('par').innerHTML = 'Grown-ups' + (n ? ` <span class="dot" aria-label="${n} new">${n}</span>` : ''); }
 /* Level check every 30 days, so the app keeps up with what they learn at school too. */
@@ -916,7 +943,7 @@ function parents() {
  const row = p => {
   const l = p.log.slice(-30), acc = l.length ? Math.round(l.filter(x => x.ok).length / l.length * 100) : 0, okT = l.filter(x => x.ok), avg = okT.length ? (okT.reduce((s, x) => s + x.t, 0) / okT.length).toFixed(1) : '-';
   const advStars = Object.values(p.adv).reduce((s, x) => s + x, 0), les = Object.keys(p.lessons).length;
-  const fresh = p.alerts.filter(a => !a.seen).reverse(), old = p.alerts.filter(a => a.seen).slice(-6).reverse(), ago = d => { const m = Math.floor((Date.now() - d) / 6e4); return m < 60 ? `${m || 1} min ago` : m < 1440 ? `${Math.floor(m / 60)} h ago` : `${Math.floor(m / 1440)} d ago`; }, icon = {trophy: '\ud83c\udfc6', help: '\u26a0\ufe0f', star: '\u2b50', check: '\u21bb', up: '\u2b06\ufe0f', down: '\u2b07\ufe0f', place: '\ud83c\udfaf'};
+  const fresh = p.alerts.filter(a => !a.seen).reverse(), old = p.alerts.filter(a => a.seen).slice(-6).reverse(), ago = d => { const m = Math.floor((Date.now() - d) / 6e4); return m < 60 ? `${m || 1} min ago` : m < 1440 ? `${Math.floor(m / 60)} h ago` : `${Math.floor(m / 1440)} d ago`; }, icon = {backup: '\ud83d\udcbe', trophy: '\ud83c\udfc6', help: '\u26a0\ufe0f', star: '\u2b50', check: '\u21bb', up: '\u2b06\ufe0f', down: '\u2b07\ufe0f', place: '\ud83c\udfaf'};
   const alertsHTML = (fresh.length ? `<div class="alerts"><h4>New since you last looked</h4>${fresh.map(a => `<div class="al al-${a.type}"><span>${icon[a.type] || ''}</span><span>${esc(a.txt)}</span><span class="mute">${ago(a.d)}</span></div>`).join('')}</div>` : '<p class="mute">Nothing new since you last looked.</p>') + (old.length ? `<details><summary style="font-weight:700;min-height:40px;display:flex;align-items:center">Earlier notes</summary>${old.map(a => `<div class="al"><span>${icon[a.type] || ''}</span><span>${esc(a.txt)}</span><span class="mute">${ago(a.d)}</span></div>`).join('')}</details>` : '');
   return `<div class="prow"><div class="top"><span>${esc(p.name)}</span><span>Level ${p.level + 1}: ${esc(M.L[p.level].n)} (${M.L[p.level].gr === 'K' ? 'Kindergarten' : M.L[p.level].gr + ' grade'})</span></div>
   ${alertsHTML}<div class="bar" aria-label="Recent accuracy"><span style="width:${acc}%"></span></div>
@@ -928,18 +955,65 @@ function parents() {
   <div class="acts"><button data-a="place" data-id="${p.id}">Run level check</button><button data-a="dn" data-id="${p.id}">Level down</button><button data-a="up" data-id="${p.id}">Level up</button><button data-a="c" data-id="${p.id}">+20 coins</button><button data-a="del" data-id="${p.id}">Delete player</button></div></div>`;
  };
  show(`<h2>Grown-ups</h2><div class="stats">${S.ps.map(row).join('') || '<p>No players yet.</p>'}
- <p class="mute">How it works: Practice aims for about 80% right. Right-on-the-first-try answers earn stars and outright misses take one away (over the last 8 questions); 5 stars move a child up a level, and 5 quick right answers in a row (after at least 6 questions) skip ahead. 3 outright misses out of the last 5 step back down; fixing an answer on the second try doesn't count as a miss. A miss gets a second try, then a picture explanation, and the missed fact comes back 3 questions later. Lessons and Adventure stages can also raise the level when a child shows they know it. Progress is saved on this device only.</p></div><div class="btns"><button class="big go" id="okb">Done</button></div>`, true);
+ <p class="mute">How it works: Practice aims for about 80% right. Right-on-the-first-try answers earn stars and outright misses take one away (over the last 8 questions); 5 stars move a child up a level, and 5 quick right answers in a row (after at least 6 questions) skip ahead. 3 outright misses out of the last 5 step back down; fixing an answer on the second try doesn't count as a miss. A miss gets a second try, then a picture explanation, and the missed fact comes back 3 questions later. Lessons and Adventure stages can also raise the level when a child shows they know it. Progress is saved on this device only.</p>${backupPanel()}</div><div class="btns"><button class="big go" id="okb">Done</button></div>`, true);
+ $('bkfile').onchange = () => { const file = $('bkfile').files[0]; if (file) file.text().then(t => restoreBackup(t)); };
  $('box').onclick = e => {
+  if (e.target.closest('#bksave')) { saveBackup().then(m => { if ($('bkmsg')) { $('bkmsg').className = 'mute'; $('bkmsg').textContent = m; } }); return; }
+  const sn = e.target.closest('[data-snap]'); if (sn) { const x = snaps()[+sn.dataset.snap]; let data = null; try { data = JSON.parse(x.raw); } catch (er) {} if (!data) { $('bkmsg').className = 'warn'; $('bkmsg').textContent = "That copy can't be read. It's kept in case it can be repaired."; return; } restoreBackup(JSON.stringify({app: BK_APP, saved: new Date(x.d).toISOString(), data})); return; }
+  if (e.target.closest('#bkload')) { const f = $('bkfile'); f.value = ''; f.click(); return; }
   const c = e.target.closest('[data-auto]'); if (c) { const p = S.ps.find(x => x.id === c.dataset.auto); p.auto = c.checked; save(); return; }
   const b = e.target.closest('[data-a]'); if (!b) return; const p = S.ps.find(x => x.id === b.dataset.id); const a = b.dataset.a;
   if (a === 'up' && p.level < M.L.length - 1) { p.level++; p.rec = []; p.retry = []; }
   if (a === 'dn' && p.level > 0) { p.level--; p.rec = []; p.retry = []; }
   if (a === 'c') p.coins += 20;
   if (a === 'place') { seenAll(); S.cur = p.id; save(); start(); placeIntro(); return; }
-  if (a === 'del') { if (b.dataset.sure) { S.ps = S.ps.filter(x => x !== p); if (S.cur === p.id) S.cur = null; } else { b.dataset.sure = 1; b.textContent = 'Tap again to delete'; return; } }
+  if (a === 'del') { if (b.dataset.sure) { allowShrink(); S.ps = S.ps.filter(x => x !== p); if (S.cur === p.id) S.cur = null; } else { b.dataset.sure = 1; b.textContent = 'Tap again to delete'; return; } }
   save(); parents();
  };
  $('okb').onclick = () => { seenAll(); hide(); start(); };
+}
+/* ---------------- backup ----------------
+   Progress lives only on this device. A backup is a small file the grown-up keeps (Files, AirDrop, email).
+   Nothing is uploaded anywhere by the app. */
+const BK_APP = 'math-buddies';
+function backupPanel() {
+ const last = S.backup ? Math.floor((Date.now() - S.backup) / 864e5) : null, has = S.ps.some(p => p.total > 0);
+ const stale = has && (last === null || last > 30);
+ return `<div class="bk"><h4>Backup</h4><p>Progress lives only on this iPad. If it's lost, reset or the icon is deleted, the progress is gone. A backup is a small file you keep (in Files, AirDrop or email). The app never uploads it anywhere.</p>
+ <p class="${stale ? 'warn' : 'mute'}">${last === null ? 'No backup saved yet.' : `Last backup: ${last < 1 ? 'today' : last === 1 ? 'yesterday' : last + ' days ago'}.`}${stale ? ' We suggest saving one about once a month.' : ''}</p>
+ ${(() => { const l = snaps(); return l.length ? `<details><summary style="font-weight:800;min-height:44px;display:flex;align-items:center">Automatic copies on this iPad (${l.length})</summary><p class="mute">Made by the app before each update and once a week, in case an update ever goes wrong. They're stored on this iPad, so they don't replace a backup file.</p>${l.map((x, i) => `<div class="snap"><span>${new Date(x.d).toLocaleDateString()} · ${x.why === 'update' ? 'before an update' : x.why === 'weekly' ? 'weekly copy' : x.why === 'damaged' ? 'damaged data (kept just in case)' : 'before a restore'}</span><button data-snap="${i}">Restore this</button></div>`).join('')}</details>` : ''; })()}
+ <div class="acts"><button id="bksave\" class="big go">Save a backup</button><button id="bkload" class="big alt">Restore a backup</button><input type="file" id="bkfile" accept=".json,application/json" hidden></div><p id="bkmsg" class="mute" role="status"></p></div>`;
+}
+async function saveBackup() {
+ const d = new Date(), stamp = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+ const name = `math-buddies-backup-${stamp}.json`, txt = JSON.stringify({app: BK_APP, v: 1, saved: d.toISOString(), data: S});
+ const file = new File([txt], name, {type: 'application/json'});
+ let ok = false;
+ try { if (navigator.canShare && navigator.canShare({files: [file]})) { await navigator.share({files: [file], title: 'Math Buddies backup'}); ok = true; } } catch (e) { if (e && e.name === 'AbortError') return 'Backup not saved (cancelled).'; }
+ if (!ok) { const a = document.createElement('a'), u = URL.createObjectURL(file); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
+ S.backup = Date.now(); save();
+ return `Backup saved: ${name}. Keep it somewhere safe, like the Files app.`;
+}
+/* Check a backup file before trusting it: right app, sane shape, players only. */
+function readBackup(txt) {
+ if (txt.length > 5e6) throw new Error('That file is too big to be a Math Buddies backup.');
+ let o; try { o = JSON.parse(txt); } catch (e) { throw new Error("That file isn't a Math Buddies backup."); }
+ if (!o || o.app !== BK_APP || !o.data || !Array.isArray(o.data.ps)) throw new Error("That file isn't a Math Buddies backup.");
+ const ps = o.data.ps.filter(p => p && typeof p === 'object' && typeof p.name === 'string' && typeof p.id === 'string').slice(0, 12);
+ if (!ps.length) throw new Error('That backup has no players in it.');
+ ps.forEach(p => { p.name = p.name.slice(0, 14); ['level', 'coins', 'total', 'right'].forEach(k => { p[k] = Math.max(0, +p[k] | 0); }); ['owned', 'log', 'deco', 'alerts', 'rec', 'retry', 'troQ'].forEach(k => { if (!Array.isArray(p[k])) delete p[k]; }); ['eq', 'lessons', 'trial', 'adv', 'mast', 'known', 'tro', 'cnt', 'reps', 'taught', 'weak', 'day'].forEach(k => { if (!p[k] || typeof p[k] !== 'object' || Array.isArray(p[k])) delete p[k]; }); fix(p); });
+ return {saved: o.saved, ps, mute: !!o.data.mute, lv: o.data.lv, appv: o.data.appv || 0};
+}
+function restoreBackup(txt, btn) {
+ let b; try { b = readBackup(txt); } catch (e) { $('bkmsg').textContent = e.message; $('bkmsg').className = 'warn'; return; }
+ const when = b.saved ? new Date(b.saved).toLocaleDateString() : 'an unknown date', names = b.ps.map(p => p.name).join(', ');
+ $('bkmsg').className = 'warn';
+ $('bkmsg').innerHTML = `Backup from <b>${esc(when)}</b> with: <b>${esc(names)}</b>. This replaces everything on this iPad. <button id="bkyes" class="big go">Replace with backup</button>`;
+ $('bkyes').onclick = () => {
+  stopRun(); snapshot(JSON.stringify(S), 'before restore', APPV);
+  try { localStorage.setItem(KEY, JSON.stringify({ps: b.ps, cur: b.ps[0].id, mute: b.mute, lv: b.lv, appv: b.appv, backup: Date.now()})); } catch (e) { $('bkmsg').textContent = "Couldn't restore: this iPad's storage is full."; return; }
+  location.reload();
+ };
 }
 function seenAll() { S.ps.forEach(p => p.alerts.forEach(a => { a.seen = true; })); save(); drawBadge(); }
 $('who').onclick = () => { if (RUN && RUN.mode === 'trial') return; players(); };
@@ -949,7 +1023,13 @@ $('snd').onclick = () => { S.mute = !S.mute; save(); drawTop(); };
 function start() {
  const p = P(); if (!p) { $('scene').innerHTML = ''; $('view').innerHTML = ''; return S.ps.length ? players() : creator(); }
  hide(); PREV = null; MV = 'menu'; TAB = 'math';
- S.ps.forEach(q => skillList(q).forEach(si => syncSkill(q, si.lv))); save();
+ S.ps.forEach(q => skillList(q).forEach(si => syncSkill(q, si.lv)));
+ // Ask the browser to keep this app's storage (it won't clear it to free up space).
+ try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
+ // Remind the grown-up to save a backup about once a month, once there's progress worth keeping.
+ const busiest = S.ps.slice().sort((a, b) => b.total - a.total)[0];
+ if (busiest && busiest.total >= 30 && Date.now() - (S.backup || 0) > MONTH && Date.now() - (S.bkNag || 0) > MONTH) { S.bkNag = Date.now(); note(busiest, 'backup', 'bk', `Time to save a backup. Progress lives only on this iPad, so if it's reset or the app icon is deleted, ${S.ps.length > 1 ? 'everyone' : busiest.name}'s levels, coins and trophies would be gone. Tap "Save a backup" below and keep the file in Files.`); }
+ save();
  drawTop(); drawBadge(); drawScene(); render();
  const p0 = P(); if (p0 && checkDue(p0) && !(p0.snooze > Date.now())) setTimeout(() => { if ($('ov').hidden && !RUN) placeIntro(); }, 700);
 }
