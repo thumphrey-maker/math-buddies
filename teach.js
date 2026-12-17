@@ -34,7 +34,7 @@ const EX = {
  8: q => Math.max(q.x, q.y) < 10 && Math.max(q.x, q.y) >= 6,
  9: q => q.x % 10 > 0 && q.x % 10 < q.y,
  10: q => q.a >= 3 && q.a <= 8,
- 11: q => q.y > 0 && q.x !== q.y,
+ 11: q => q.x >= 2 && q.x <= 4 && q.y >= 2 && q.y <= 7 && q.x !== q.y, // small numbers for a first look at place value
  14: q => q.x % 10 + q.y > 10,
  15: q => q.x % 10 > 0 && q.y % 10 > 0,
  16: q => q.a >= 10 && q.y % 10 > 0,
@@ -171,17 +171,24 @@ B[10] = q => { const done = M.text(q).replace('?', q.a), sides = q.pos === 2 ? [
  ],
  tip: `Don't just add the numbers you see. If you put ${wrong} in the box, ${q.x} + ${wrong} is ${q.x + wrong}, not ${q.y}. The sides don't match.`
 }; };
-B[11] = q => ({
- goal: 'I can read tens and ones.',
- words: [['Ten', 'a bundle of 10 ones'], ['Ones', 'single blocks'], ['Digit', 'one of the symbols 0 to 9 that we write numbers with']],
- steps: [
-  {pic: P.blocks(1, 0), t: ['A ten is 10 ones stuck together.']},
-  {pic: P.blocks(q.x, 0), t: [`${pl(q.x, 'ten', 'tens')}: count by tens. ${nums(0, q.x, 10).join(', ')}.`]},
-  {pic: P.blocks(q.x, q.y), t: [`Then ${pl(q.y, 'one', 'ones')}: ${q.x * 10} and ${q.y} more is ${q.a}.`]},
-  {pic: sign(String(q.a), `${pl(q.x, 'ten', 'tens')}, ${pl(q.y, 'one', 'ones')}`), t: [`We write the tens first, then the ones: ${q.a}.`, `The ${q.x} means ${q.x * 10}, not just ${q.x}!`]}
- ],
- tip: 'Where a digit sits tells you what it is worth.'
-});
+/* Tens and ones: hands-on. The child makes a ten, counts the tens, counts on with the ones, then builds a number.
+   'act' steps are interactive (game.js draws them); Next appears once the child has done it.
+   Colors are the whole vocabulary: tens are blue sticks, ones are orange blocks, and the digits match. */
+B[11] = q => {
+ let t; do { t = (1 + Math.floor(Math.random() * 4)) * 10 + 1 + Math.floor(Math.random() * 8); } while (t === q.a || t % 10 === Math.floor(t / 10));
+ return {
+  goal: 'I can see the tens and ones in a number.',
+  words: [['Ones', 'single blocks (orange)'], ['Ten', '10 ones stuck together (blue)']],
+  steps: [
+   {act: {k: 'bundle', y: q.y}, t: ['Tap the blocks to put 10 in the tray.']},
+   {act: {k: 'tens', x: q.x}, t: ['Here are some tens. Tap each one to count them.']},
+   {act: {k: 'ones', x: q.x, y: q.y}, t: [`Now tap the ones to count on from ${q.x * 10}.`]},
+   {act: {k: 'show', x: q.x, y: q.y}, t: [`${pl(q.x, 'ten', 'tens')} and ${pl(q.y, 'one', 'ones')} make ${q.a}.`, `The blue ${q.x} is the tens. The orange ${q.y} is the ones.`]},
+   {act: {k: 'build', target: t}, t: [`Your turn! Build ${t}.`]}
+  ],
+  tip: 'Tens go first, ones go last.'
+ };
+};
 B[12] = q => ({
  goal: 'I can skip count.',
  words: [['Skip count', `count by jumps that are all the same size, like by ${M.SKN[q.s]}`]],

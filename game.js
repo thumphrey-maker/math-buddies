@@ -30,7 +30,7 @@ function fix(p) { const d = newP(p.name || 'Buddy', p.g || 'boy'); for (const k 
    - A copy is also made once a week. The last 4 copies are kept and can be restored from Grown-ups.
    - Save data that can't be read is copied aside, never thrown away.
    - save() refuses to write fewer players than were there, unless a grown-up deleted one or restored a backup. */
-const APPV = 9;
+const APPV = 10;
 const SNAPS = KEY + '.snaps';
 function snaps() { try { const l = JSON.parse(localStorage.getItem(SNAPS) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
 function snapshot(raw, why, v) {
@@ -489,6 +489,74 @@ function nextQ() {
 }
 function lessonSpeech() { const r = RUN, L = r.les, st = L.steps[r.step]; return (r.step === 0 ? L.goal + ' ' : '') + st.t.join(' ') + (r.step === L.steps.length - 1 && L.tip ? ' ' + L.tip : ''); }
 function hintSpeech() { const h = M.hint(RUN.q); return h.lines.join(' ') + ` The answer is ${RUN.q.a}.`; }
+/* ---------------- hands-on lesson steps ----------------
+   The child does the step (taps blocks, counts tens, builds a number); Next appears when it's done.
+   Tens are blue sticks and ones are orange blocks, and the written digits use the same colors. */
+const sayIt = t => { if (!S.mute) speak(t); };
+const rodH = (lit, lab, i) => `<button class="rod ${lit ? 'lit' : ''}" ${i !== undefined ? `data-i="${i}"` : 'tabindex="-1"'} aria-label="a ten">${lab !== undefined ? `<span class="lab">${lab}</span>` : ''}${'<i></i>'.repeat(10)}</button>`;
+const oneH = (lit, lab, i) => `<button class="one ${lit ? 'lit' : ''}" ${i !== undefined ? `data-i="${i}"` : 'tabindex="-1"'} aria-label="a one">${lab !== undefined ? `<span class="lab">${lab}</span>` : ''}</button>`;
+const pvNum = (x, y) => x ? `<span class="pv"><b class="tn">${x}</b><b class="on">${y}</b></span>` : `<span class="pv"><b class="on">${y}</b></span>`;
+const pvLab = (x, y) => `<div class="pvl">${pvNum(x, y)}<div class="pvw">${x ? '<span class="tn">tens</span>' : ''}<span class="on">ones</span></div></div>`;
+function drawAct(a, el, done) {
+ const pl = M.pl;
+ if (a.k === 'bundle') {
+  const n = 10 + a.y, cells = []; for (let r = 0; r < 2; r++) for (let c = 0; c < 10; c++) cells.push([c, r]);
+  for (let i = cells.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [cells[i], cells[j]] = [cells[j], cells[i]]; }
+  const home = cells.slice(0, n).map(([c, r]) => [4 + c * 9.4 + (Math.random() * 2 - 1), 50 + r * 24 + (Math.random() * 4 - 2)]);
+  el.innerHTML = `<div class="bundle"><div class="tray"><span>Tray: 10</span></div>${home.map(([x, y], i) => `<button class="cube" data-i="${i}" style="left:${x}%;top:${y}%" aria-label="block"></button>`).join('')}</div><div class="count" id="acnt">Tap a block!</div>`;
+  let put = 0;
+  el.querySelectorAll('.cube').forEach(b => b.onclick = () => {
+   if (b.dataset.in || put >= 10) { if (put >= 10 && !b.dataset.in) { b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); } return; }
+   b.dataset.in = 1; b.style.left = (10 + put * 8) + '%'; b.style.top = '9%'; put++;
+   tone(330 + put * 40, .12, 'triangle'); sayIt(String(put)); $('acnt').textContent = `${put} in the tray`;
+   if (put === 10) setTimeout(() => {
+    el.querySelector('.bundle').classList.add('made'); sfx.up(); fx('star', 158, 120, 6);
+    $('acnt').innerHTML = `<b>10 ones make 1 ten!</b><br>1 ten and ${pl(a.y, 'one', 'ones')} left. That's ${pvNum(1, a.y)}`;
+    sayIt(`10 ones make 1 ten! 1 ten and ${a.y} ${a.y === 1 ? 'one' : 'ones'}. That's ${10 + a.y}.`); done();
+   }, 350);
+  });
+  return;
+ }
+ if (a.k === 'tens' || a.k === 'ones') {
+  const tensMode = a.k === 'tens';
+  el.innerHTML = `<div class="pvrow"><div class="rods">${Array.from({length: a.x}, (_, i) => tensMode ? rodH(false, undefined, i) : rodH(true, (i + 1) * 10)).join('')}</div>${tensMode ? '' : `<div class="ones">${Array.from({length: a.y}, (_, i) => oneH(false, undefined, i)).join('')}</div>`}</div><div class="count" id="acnt">${tensMode ? 'Tap a ten!' : `We have ${a.x * 10}. Tap a one!`}</div>`;
+  let n = 0; const total = tensMode ? a.x : a.y;
+  el.querySelectorAll(tensMode ? '.rod[data-i]' : '.one[data-i]').forEach(b => b.onclick = () => {
+   if (b.classList.contains('lit')) return;
+   n++; b.classList.add('lit'); b.insertAdjacentHTML('afterbegin', `<span class="lab">${tensMode ? n * 10 : a.x * 10 + n}</span>`); tone(tensMode ? 300 + n * 60 : 600 + n * 40, .12, 'triangle');
+   if (tensMode) { $('acnt').textContent = `${pl(n, 'ten', 'tens')} = ${n * 10}`; sayIt(`${n} ${n === 1 ? 'ten' : 'tens'}. ${n * 10}!`); }
+   else { $('acnt').textContent = String(a.x * 10 + n); sayIt(String(a.x * 10 + n)); }
+   if (n === total) setTimeout(() => {
+    if (tensMode) { $('acnt').innerHTML = `<b>${pl(a.x, 'ten', 'tens')} is ${a.x * 10}!</b>`; sayIt(`${a.x} tens is ${a.x * 10}!`); }
+    else { $('acnt').innerHTML = `<b>${pl(a.x, 'ten', 'tens')} and ${pl(a.y, 'one', 'ones')} is</b> ${pvNum(a.x, a.y)}`; sayIt(`${a.x} tens and ${a.y} ${a.y === 1 ? 'one' : 'ones'} is ${a.x * 10 + a.y}!`); }
+    sfx.ok(); done();
+   }, 500);
+  });
+  return;
+ }
+ if (a.k === 'show') {
+  el.innerHTML = `<div class="pvrow"><div class="rods">${Array.from({length: a.x}, () => rodH(true)).join('')}</div><div class="ones">${Array.from({length: a.y}, () => oneH(true)).join('')}</div></div>${pvLab(a.x, a.y)}`;
+  done(); return;
+ }
+ if (a.k === 'build') {
+  const T0 = a.target; let x = 0, y = 0, moves = 0, won = false;
+  el.innerHTML = `<div class="target">Build <b>${T0}</b></div><div class="pvrow" id="bset"></div><div id="bnum"></div><div class="bbtns"><button class="addt" data-b="t+">+ ten</button><button class="addo" data-b="o+">+ one</button><button class="sub" data-b="t-">\u2212 ten</button><button class="sub" data-b="o-">\u2212 one</button></div><div class="count" id="acnt"></div>`;
+  const draw = () => { $('bset').innerHTML = `<div class="rods">${Array.from({length: x}, () => rodH(true)).join('')}</div><div class="ones">${Array.from({length: y}, () => oneH(true)).join('')}</div>`; $('bnum').innerHTML = pvLab(x, y); };
+  draw();
+  el.querySelectorAll('[data-b]').forEach(b => b.onclick = () => {
+   if (won) return; const k = b.dataset.b; moves++;
+   if (k === 't+') { if (x >= 9) return; x++; } if (k === 't-') { if (!x) return; x--; } if (k === 'o-') { if (!y) return; y--; }
+   if (k === 'o+') { y++; if (y === 10) { y = 0; x++; draw(); $('acnt').innerHTML = '<b>10 ones make a ten!</b>'; sayIt('10 ones make a ten!'); tone(880, .15, 'triangle'); } }
+   draw(); tone(k[1] === '+' ? 660 : 440, .08, 'triangle');
+   const v = x * 10 + y;
+   if (v === T0) { won = true; sfx.win(); fx('star', 158, 120, 10); kidAct('jump'); $('acnt').innerHTML = `<b>Yes! ${T0} is ${pl(x, 'ten', 'tens')} and ${pl(y, 'one', 'ones')}.</b>`; sayIt(`Yes! ${T0} is ${x} ${x === 1 ? 'ten' : 'tens'} and ${y} ${y === 1 ? 'one' : 'ones'}!`); el.querySelectorAll('[data-b]').forEach(z => { z.disabled = true; }); done(); return; }
+   if (y !== 0 || k !== 'o+') sayIt(String(v));
+   if (moves >= 5) $('acnt').innerHTML = `Hint: ${T0} is <b class="tn">${Math.floor(T0 / 10)} tens</b> and <b class="on">${T0 % 10} ones</b>.`;
+  });
+  return;
+ }
+ done();
+}
 function runHeader() {
  const r = RUN, p = P();
  const back = `<button class="back" data-menu>Menu</button>`;
@@ -513,15 +581,22 @@ function renderRun() {
   $('view').innerHTML = runHeader() + `<div class="hintbox lesson">
    ${r.step === 0 ? `<div class="goal">${esc(L.goal)}</div><div class="words">${L.words.map(([w, m]) => `<span><b>${esc(w)}</b>: ${esc(m)}</span>`).join('')}</div>` : ''}
    <span class="mute">Step ${r.step + 1} of ${n}</span>
-   ${st.pic ? `<div class="vis">${st.pic}</div>` : ''}${st.t.map(l => `<p>${esc(l)}</p>`).join('')}
+   ${st.t.map(l => `<p class="${st.act ? 'do' : ''}">${esc(l)}</p>`).join('')}${st.act ? '<div class="act" id="act"></div>' : st.pic ? `<div class="vis">${st.pic}</div>` : ''}
    ${last && L.tip ? `<div class="tip"><b>Tip:</b> ${esc(L.tip)}</div>` : ''}
    <div class="steps">${L.steps.map((_, i) => `<i class="${i === r.step ? 'now' : i < r.step ? 'ok' : ''}"></i>`).join('')}</div></div>
-   <div class="btns">${r.step > 0 ? '<button class="big alt" id="lback">Back</button>' : ''}${last ? '<button class="big alt" id="another">Another example</button><button class="big go" id="trynow">Let me try!</button>' : '<button class="big go" id="lnext">Next</button>'}</div>`;
+   <div class="btns" id="lbtns"></div>`;
   const go = k => { r.step = k; renderRun(); sfx.pop(); if (P().auto && !S.mute) speak(lessonSpeech()); };
-  if ($('lnext')) $('lnext').onclick = () => go(r.step + 1);
-  if ($('lback')) $('lback').onclick = () => go(r.step - 1);
-  if ($('another')) $('another').onclick = () => { r.les = T.lesson(r.level); r.q = r.les.q; go(0); };
-  if ($('trynow')) $('trynow').onclick = () => { r.phase = 'try'; r.q = null; nextQ(); };
+  r.done = r.done || {};
+  const btns = () => {
+   const need = st.act && !r.done[r.step];
+   $('lbtns').innerHTML = (r.step > 0 ? '<button class="big alt" id="lback">Back</button>' : '') + (need ? '' : last ? '<button class="big alt" id="another">Another example</button><button class="big go" id="trynow">Let me try!</button>' : '<button class="big go" id="lnext">Next</button>');
+   if ($('lnext')) $('lnext').onclick = () => go(r.step + 1);
+   if ($('lback')) $('lback').onclick = () => go(r.step - 1);
+   if ($('another')) $('another').onclick = () => { r.les = T.lesson(r.level); r.q = r.les.q; r.done = {}; go(0); };
+   if ($('trynow')) $('trynow').onclick = () => { r.phase = 'try'; r.q = null; nextQ(); };
+  };
+  btns();
+  if (st.act) { const idx = r.step; drawAct(st.act, $('act'), () => { if (RUN !== r || r.step !== idx) return; r.done[idx] = true; btns(); const b = $('lnext') || $('trynow'); if (b) b.classList.add('ready'); }); }
   return;
  }
  if (r.hint) {
