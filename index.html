@@ -391,6 +391,26 @@ input[type=text]{font:inherit;font-size:22px;padding:8px 14px;border-radius:16px
 .cube,.rod[data-i],.one[data-i],.bbtns button,.choices button,.pad button,.recount,.back,.say,.hero{transition:transform .12s ease,box-shadow .12s ease}
 .cube:active,.rod[data-i]:active,.one[data-i]:active,.apl:active{transform:scale(.9)}
 .bbtns button:active,.recount:active,.back:active,.say:active{transform:scale(.95)}
+/* Sunny Beach games */
+.shtrays{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.shtray{display:grid;grid-template-columns:repeat(5,60px);gap:6px;padding:10px;background:#e9c58f;border-radius:18px;box-shadow:inset 0 -6px 0 rgba(0,0,0,.15),0 4px 0 #c89a5c}
+.tslot{width:60px;height:60px;border-radius:50%;background:#f8e6c4;position:relative;display:grid;place-items:center;cursor:pointer;transition:transform .12s}
+.tslot svg{width:46px;height:46px}.tslot.last svg{animation:shpop .25s}
+.tslot i{position:absolute;bottom:-2px;right:0;font-style:normal;font-weight:800;font-size:15px;background:#1b2440;color:#fff;border-radius:10px;padding:0 6px}
+.tslot:active{transform:scale(.92)}.shtrays.assist .tslot.want{outline:3px dashed #e07b00;outline-offset:-5px}
+.big.shb{background:#e07b00;box-shadow:0 6px 0 #a85a00}
+.pools{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;width:100%}
+.pool{flex:1 1 220px;max-width:330px;min-height:150px;display:grid;grid-template-columns:repeat(5,1fr);align-content:center;gap:4px;padding:16px;border-radius:46% 54% 50% 50%/55% 50% 50% 45%;background:radial-gradient(circle at 40% 35%,#8fdcf2,#2ea3cf);box-shadow:inset 0 -8px 0 rgba(0,0,0,.12),0 0 0 8px #b9a48a}
+.pool.mine{cursor:pointer}.pool.mine:active{transform:scale(.98)}
+.pool .mute{grid-column:1/-1;text-align:center;color:#fff;font-weight:700;font-size:18px}
+.sf{position:relative;aspect-ratio:1}.sf svg{width:100%;height:100%}.sf.last svg{animation:shpop .25s}
+.sf i{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:15px;color:#1b2440}
+.hpath.sand .stone{background:light-dark(#f7e3b5,#4a3d22);border-color:#d6a74e;border-radius:12px}
+.hpath.sand .stone.start{background:#ffe08a;border-color:#e0a800}.hpath.sand .stone.hopped{background:#ffd0c2;border-color:#ef5a3c}
+.hpath.sand.assist .stone.hopped::after{color:#c2321f}
+.bun.crab{width:104px;height:88px;top:24px}.bun.crab.hop{animation:scuttle .3s}@keyframes scuttle{50%{transform:translateX(-50%) rotate(-8deg)}}
+@keyframes shpop{0%{transform:scale(.4)}70%{transform:scale(1.1)}100%{transform:scale(1)}}
+@media(max-width:560px){.shtray{grid-template-columns:repeat(5,52px);gap:5px;padding:8px}.tslot{width:52px;height:52px}.tslot svg{width:40px;height:40px}.pool{min-height:120px;padding:12px}}
 @media(max-width:560px){.go-next .gic{display:none}.go-next{gap:12px;padding:14px}.go-next b{font-size:25px}.play{width:56px;height:56px}.play::after{left:22px;top:15px;border-width:13px 0 13px 20px}.hero b{font-size:22px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .mkbar{position:sticky;bottom:-20px;background:var(--panel);padding:10px 0 14px;margin-top:6px;z-index:2;box-shadow:0 -8px 12px -8px rgba(0,0,0,.15)}

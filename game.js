@@ -619,8 +619,8 @@ function drawAct(a, el, done) {
    Trial stay quick-answer, for speed. Every task still ends in submit(value), so coins, second tries,
    hints and skill tracking work the same. After a miss, the next task (and the second try) turns on
    a helper: numbers on the basket, a hop counter, the number built so far. */
-const MECH = {0: ['tap', 'basket'], 1: ['tap', 'basket'], 2: ['hop'], 3: ['feed'], 4: ['hop'], 5: ['hop'], 11: ['build']};
-const MECH_N = {basket: ['Apple Basket', '\u{1F9FA}'], hop: ['Bunny Hop', '\u{1F430}'], feed: ['Hungry Birds', '\u{1F426}'], build: ['Pack the Boat', '\u26F5']};
+const MECH = {0: ['tap', 'basket'], 1: ['tap', 'basket'], 2: ['hop'], 3: ['feed'], 4: ['hop'], 5: ['hop'], 6: ['tray'], 7: ['twins'], 8: ['crab'], 9: ['crab'], 10: ['tray'], 11: ['build']};
+const MECH_N = {basket: ['Apple Basket', '\u{1F9FA}'], hop: ['Bunny Hop', '\u{1F430}'], feed: ['Hungry Birds', '\u{1F426}'], build: ['Pack the Boat', '\u26F5'], tray: ['Shell Tray', '\u{1F41A}'], twins: ['Twin Pools', '\u2B50'], crab: ['Crab Walk', '\u{1F980}']};
 const stageMech = lv => (MECH[lv] || []).filter(k => MECH_N[k]).pop();
 function mechFor(r, q) {
  if (!(r.mode === 'adv' || r.mode === 'lesson') || q.again || q.review) return null;
@@ -674,16 +674,19 @@ function mBasket(el, N, total, o) {
  return {assist: () => { o.assist = true; $('bsk').classList.add('assist'); draw(); }};
 }
 /* Bunny on a number path 0-10: start on x, hop y forward (adding) or back (taking away). */
-function mHop(el, q, assist) {
+function mHop(el, q, assist, crab) {
  const back = q.t === 'sub', r = RUN; let pos = q.x, hops = 0;
- el.innerHTML = `<div class="hpath" id="path">${Array.from({length: 11}, (_, i) => `<span class="stone ${i === q.x ? 'start' : ''}" data-v="${i}"><b>${i}</b></span>`).join('')}<div class="bun" id="bun"><svg viewBox="-60 -112 120 116">${A.pet('bunny')}</svg></div></div><div class="count" id="hopn"></div><div class="mbtns"><button class="big alt" id="hundo">Undo</button><button class="big hopb" id="hgo">${back ? '\u25C0 Hop back' : 'Hop \u25B6'}</button><button class="big go" id="mdone">Here!</button></div>`;
+ // The path always shows 11 stones. Past 10 it shows the stretch the question needs, so numbers stay big.
+ const lo = Math.max(q.x, q.a) <= 10 ? 0 : Math.min(10, Math.max(0, Math.min(q.x, q.a) - Math.floor((10 - q.y) / 2)));
+ const hw = crab ? ['step', 'steps'] : ['hop', 'hops'];
+ el.innerHTML = `<div class="hpath${crab ? ' sand' : ''}" id="path">${Array.from({length: 11}, (_, i) => `<span class="stone ${lo + i === q.x ? 'start' : ''}" data-v="${lo + i}"><b>${lo + i}</b></span>`).join('')}<div class="bun${crab ? ' crab' : ''}" id="bun">${crab ? CRAB : `<svg viewBox="-60 -112 120 116">${A.pet('bunny')}</svg>`}</div></div><div class="count" id="hopn"></div><div class="mbtns"><button class="big alt" id="hundo">Undo</button><button class="big hopb" id="hgo">${crab ? (back ? '\u25C0 Step back' : 'Step \u25B6') : back ? '\u25C0 Hop back' : 'Hop \u25B6'}</button><button class="big go" id="mdone">Here!</button></div>`;
  const draw = () => {
-  $('bun').style.left = ((pos + .5) / 11 * 100) + '%';
+  $('bun').style.left = ((pos - lo + .5) / 11 * 100) + '%';
   el.querySelectorAll('.stone').forEach(s => { const v = +s.dataset.v, k = back ? q.x - v : v - q.x; s.classList.toggle('hopped', k > 0 && k <= hops); s.dataset.h = k > 0 && k <= hops ? k : ''; });
-  $('hopn').textContent = assist ? `${M.pl(hops, 'hop', 'hops')} of ${q.y}` : hops ? '\u2022 '.repeat(hops).trim() : `Start on ${q.x}`;
+  $('hopn').textContent = assist ? `${M.pl(hops, hw[0], hw[1])} of ${q.y}` : hops ? '\u2022 '.repeat(hops).trim() : `Start on ${q.x}`;
   $('path').classList.toggle('assist', !!assist);
  };
- $('hgo').onclick = () => { if (r.lock) return; const to = pos + (back ? -1 : 1); if (to < 0 || to > 10) return shake($('bun')); pos = to; hops++; const b = $('bun'); b.classList.remove('hop'); void b.offsetWidth; b.classList.add('hop'); tone(back ? 520 - hops * 30 : 400 + hops * 40, .1, 'triangle'); sayIt(String(pos)); draw(); };
+ $('hgo').onclick = () => { if (r.lock) return; const to = pos + (back ? -1 : 1); if (to < lo || to > lo + 10) return shake($('bun')); pos = to; hops++; const b = $('bun'); b.classList.remove('hop'); void b.offsetWidth; b.classList.add('hop'); tone(back ? 520 - hops * 30 : 400 + hops * 40, .1, 'triangle'); sayIt(String(pos)); draw(); };
  $('hundo').onclick = () => { if (r.lock || !hops) return; hops--; pos += back ? 1 : -1; tone(300, .08, 'triangle'); draw(); };
  $('mdone').onclick = () => mcheck(pos);
  draw();
@@ -732,6 +735,62 @@ function mBuild(el, q, assist) {
  draw();
  return {assist: () => { assist = true; draw(); }};
 }
+/* ---------------- Sunny Beach hands-on games ---------------- */
+const SHELL = c => `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5 C9 8 3 18 6 31 Q20 38 34 31 C37 18 31 8 20 5Z" fill="${c}"/><path d="M20 7 V34 M13 9 L10 32 M27 9 L30 32 M8 17 L7 29 M32 17 L33 29" stroke="rgba(0,0,0,.18)" stroke-width="2" fill="none"/><rect x="15" y="31" width="10" height="5" rx="2" fill="${c}"/></svg>`;
+const STAR = c => `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3 L25 15 L38 16 L28 25 L31 38 L20 31 L9 38 L12 25 L2 16 L15 15Z" fill="${c}" stroke="rgba(0,0,0,.15)" stroke-width="1.5" stroke-linejoin="round"/><circle cx="17" cy="19" r="1.6" fill="#1b2440"/><circle cx="23" cy="19" r="1.6" fill="#1b2440"/><path d="M17 24 Q20 26.5 23 24" stroke="#1b2440" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>`;
+const CRAB = '<svg viewBox="0 0 120 100" aria-hidden="true"><g stroke="#c2321f" stroke-width="5" stroke-linecap="round" fill="none"><path d="M30 62 L14 72 M32 70 L18 84 M90 62 L106 72 M88 70 L102 84"/><path d="M38 50 L24 34 M82 50 L96 34"/><path d="M48 44 V30 M72 44 V30"/></g><ellipse cx="60" cy="62" rx="34" ry="24" fill="#ef5a3c"/><ellipse cx="52" cy="54" rx="10" ry="6" fill="#fff" opacity=".3"/><circle cx="48" cy="26" r="8" fill="#fff"/><circle cx="72" cy="26" r="8" fill="#fff"/><circle cx="49" cy="27" r="4" fill="#1b2440"/><circle cx="73" cy="27" r="4" fill="#1b2440"/><path d="M50 70 Q60 78 70 70" stroke="#7a1d10" stroke-width="3" fill="none" stroke-linecap="round"/><g fill="#ef5a3c"><path d="M14 30 a12 12 0 1 1 18 -6 l-8 2 l6 -8 z"/><path d="M106 30 a12 12 0 1 0 -18 -6 l8 2 l-6 -8 z"/></g></svg>';
+/* Shell tray: x shells are already in the ten frame(s). Add shells until there are y. Answer: how many were added. */
+function mTray(el, q, assist) {
+ const r = RUN, cap = q.y > 10 ? 20 : 10; let add = 0;
+ el.innerHTML = `<div class="shtrays${assist ? ' assist' : ''}" id="shtray"></div><div class="count" id="tcnt"></div><div class="mbtns"><button class="big alt" id="tundo">Take one out</button><button class="big shb" id="tadd">+ Shell</button><button class="big go" id="mdone">Done!</button></div>`;
+ const draw = () => {
+  let h = '';
+  for (let f = 0; f < cap / 10; f++) {
+   h += '<div class="shtray">';
+   for (let s = f * 10; s < f * 10 + 10; s++) {
+    const st = s < q.x ? 'have' : s < q.x + add ? 'new' : (assist && s < q.y ? 'want' : '');
+    h += `<span class="tslot ${st}${st === 'new' && s === q.x + add - 1 ? ' last' : ''}" data-s="${s}">${st === 'have' ? SHELL('#f6a6b8') : st === 'new' ? SHELL('#ffb02e') + `<i>${s - q.x + 1}</i>` : ''}</span>`;
+   }
+   h += '</div>';
+  }
+  $('shtray').innerHTML = h;
+  $('tcnt').innerHTML = assist ? `${q.x} + <b>${add}</b> = ${q.x + add}${q.x + add < q.y ? `. We need ${q.y}.` : q.x + add === q.y ? '. That makes ' + q.y + '!' : `. That is more than ${q.y}.`}` : add ? `${M.pl(add, 'shell', 'shells')} added` : `${M.pl(q.x, 'shell', 'shells')} in the tray`;
+  $('shtray').classList.toggle('assist', !!assist);
+ };
+ const more = () => { if (r.lock) return; if (q.x + add >= cap) return shake($('shtray')); add++; tone(400 + add * 40, .1, 'triangle'); sayIt(String(add)); draw(); };
+ $('tadd').onclick = more;
+ $('tundo').onclick = () => { if (r.lock || !add) return; add--; tone(300, .08, 'triangle'); draw(); };
+ $('shtray').onclick = e => { const s = e.target.closest('.tslot'); if (!s || r.lock) return; if (s.classList.contains('new')) { add--; tone(300, .08, 'triangle'); draw(); } else if (!s.classList.contains('have')) more(); };
+ $('mdone').onclick = () => mcheck(add);
+ draw();
+ return {assist: () => { assist = true; draw(); }};
+}
+/* Twin pools (doubles): x starfish in one pool. Put the same number in the other pool, then say how many in all. */
+function mTwins(el, q, assist) {
+ const r = RUN; let n = 0, asked = false;
+ el.innerHTML = `<div class="pools"><div class="pool" id="pl"></div><div class="pool mine" id="pr"></div></div><div class="count" id="wcnt"></div><div class="mbtns" id="wb"><button class="big alt" id="wundo">Take one out</button><button class="big shb" id="wadd">+ Starfish</button></div><div id="fch"></div>`;
+ const stars = (k, c, from, num) => Array.from({length: k}, (_, i) => `<span class="sf${from && i === k - 1 && !num ? ' last' : ''}">${STAR(c)}${num ? `<i>${from + i + 1}</i>` : ''}</span>`).join('');
+ const draw = () => {
+  const num = assist && asked;
+  $('pl').innerHTML = stars(q.x, '#ff8a3d', 0, num);
+  $('pr').innerHTML = stars(n, '#ffc93c', q.x, num) || '<span class="mute">Tap to add</span>';
+  if (!asked) $('wcnt').textContent = n === 0 ? '' : n < q.x ? (assist ? `${n} here, ${q.x} there. Add more!` : M.pl(n, 'starfish', 'starfish')) : n > q.x ? 'Too many! Make them the same.' : 'The same!';
+ };
+ const ask = () => {
+  if (RUN !== r || r.hint) return; asked = true;
+  r.say = `${q.x} and ${q.x}. How many starfish in all?`; $('qq').innerHTML = `<div class="q sm mq"><b>${q.x}</b> and <b>${q.x}</b>. How many starfish <b>in all</b>?</div>`; sayIt(r.say);
+  $('wb').hidden = true; $('wcnt').textContent = ''; draw();
+  $('fch').innerHTML = `<div class="choices" id="ch">${M.choices(q).map(v => `<button data-v="${v}">${v}</button>`).join('')}</div>`;
+  $('ch').onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled) mcheck(+b.dataset.v, b); };
+ };
+ const same = () => { if (n === q.x) setTimeout(() => { if (n === q.x && !asked) ask(); }, 650); };
+ const add = () => { if (r.lock || asked) return; if (n >= 10) return shake($('pr')); n++; tone(420 + n * 35, .1, 'triangle'); sayIt(String(n)); draw(); same(); };
+ $('wadd').onclick = add;
+ $('pr').onclick = add;
+ $('wundo').onclick = () => { if (r.lock || asked || !n) return; n--; tone(300, .08, 'triangle'); draw(); same(); };
+ draw();
+ return {assist: () => { assist = true; draw(); }};
+}
 function mcheck(v, btn) {
  const r = RUN; if (!r || r.lock) return;
  submit(v, btn);
@@ -754,14 +813,19 @@ function renderMech() {
    : [`Bunny is on <b>${q.x}</b>. Hop <b>${q.y}</b> more. Where does Bunny land?`, `Bunny is on ${q.x}. Hop ${q.y} more. Where does Bunny land?`],
   feed: q.y === 1 ? [`There are <b>${q.x}</b> apples. The bird wants <b>1</b>. Tap an apple to feed it.`, `There are ${q.x} apples. The bird wants 1. Feed it!`]
    : [`There are <b>${q.x}</b> apples. The birds want <b>${q.y}</b>. Tap ${q.y} apples to feed them.`, `There are ${q.x} apples. The birds want ${q.y}. Feed them!`],
-  build: [`Pack <b>${q.a}</b> on the boat with tens and ones.`, `Pack ${q.a} on the boat with tens and ones.`]
+  build: [`Pack <b>${q.a}</b> on the boat with tens and ones.`, `Pack ${q.a} on the boat with tens and ones.`],
+  tray: q.y === 10 ? [`The tray holds <b>10</b> shells. It has <b>${q.x}</b>. Fill it up! How many did you add?`, `The tray holds 10 shells. It has ${q.x}. Fill it up! How many did you add?`]
+   : [`The tray has <b>${q.x}</b> shells. Add shells until there are <b>${q.y}</b>. How many did you add?`, `The tray has ${q.x} shells. Add shells until there are ${q.y}. How many did you add?`],
+  twins: [`This pool has <b>${q.x}</b> starfish. Put the <b>same number</b> in the other pool!`, `This pool has ${q.x} starfish. Put the same number in the other pool!`],
+  crab: q.t === 'sub' ? [`Crab is on <b>${q.x}</b>. Walk back <b>${q.y}</b>. Where does Crab stop?`, `Crab is on ${q.x}. Walk back ${q.y}. Where does Crab stop?`]
+   : [`Crab is on <b>${q.x}</b>. Walk <b>${q.y}</b> more. Where does Crab stop?`, `Crab is on ${q.x}. Walk ${q.y} more. Where does Crab stop?`]
  }[k];
  r.say = t[1];
  $('view').innerHTML = runHeader() + `<div id="qq"><div class="q sm mq">${t[0]}</div></div><div class="mech m-${k}" id="mech"></div><div class="fb" id="fb" aria-live="polite"></div>` + (r.mode === 'lesson' ? '<button class="helpb" id="showme">Show me how</button>' : '');
  const el = $('mech');
- const ctl = k === 'basket' ? mBasket(el, q.a, q.a <= 5 ? 8 : 12, {assist: r.assist, check: v => mcheck(v)}) : k === 'hop' ? mHop(el, q, r.assist) : k === 'feed' ? mFeed(el, q, r.assist) : mBuild(el, q, r.assist);
+ const ctl = k === 'basket' ? mBasket(el, q.a, q.a <= 5 ? 8 : 12, {assist: r.assist, check: v => mcheck(v)}) : k === 'hop' ? mHop(el, q, r.assist) : k === 'feed' ? mFeed(el, q, r.assist) : k === 'tray' ? mTray(el, q, r.assist) : k === 'twins' ? mTwins(el, q, r.assist) : k === 'crab' ? mHop(el, q, r.assist, true) : mBuild(el, q, r.assist);
  r.massist = ctl.assist;
- cue(el.querySelector(k === 'hop' ? '#hgo' : k === 'build' ? '[data-b="t+"]' : '.apl'), k);
+ cue(el.querySelector(k === 'hop' || k === 'crab' ? '#hgo' : k === 'build' ? '[data-b="t+"]' : k === 'tray' ? '#tadd' : k === 'twins' ? '#wadd' : '.apl'), k);
  const sm = $('showme'); if (sm) sm.onclick = () => { r.helped = true; r.hint = true; r.hintOnly = true; renderRun(); };
 }
 function runHeader() {
