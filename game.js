@@ -30,7 +30,7 @@ function fix(p) { const d = newP(p.name || 'Buddy', p.g || 'boy'); for (const k 
    - A copy is also made once a week. The last 4 copies are kept and can be restored from Grown-ups.
    - Save data that can't be read is copied aside, never thrown away.
    - save() refuses to write fewer players than were there, unless a grown-up deleted one or restored a backup. */
-const APPV = 10;
+const APPV = 11;
 const SNAPS = KEY + '.snaps';
 function snaps() { try { const l = JSON.parse(localStorage.getItem(SNAPS) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
 function snapshot(raw, why, v) {
@@ -451,7 +451,7 @@ $('view').addEventListener('click', e => {
  if (b.id === 'saynext') { const nx = nextStep(p); speak(`Your next step: ${nx.title}. ${nx.why}`); return; }
  if (b.dataset.sg !== undefined) { const lv = +b.dataset.sg; if (b.dataset.kind === 'place') return placeIntro(); startRun(b.dataset.kind === 'drill' ? {mode: 'lesson', level: lv, drill: true} : {mode: 'lesson', level: lv}); return; }
  if (b.dataset.sk !== undefined) { const lv = +b.dataset.sk; startRun(b.dataset.how === 'learn' ? {mode: 'lesson', level: lv} : {mode: 'lesson', level: lv, drill: true}); return; }
- if (b.id === 'sayq') { speak(RUN && RUN.q ? (RUN.phase === 'learn' ? lessonSpeech() : RUN.hint ? hintSpeech() : M.say(RUN.q)) : ''); return; }
+ if (b.id === 'sayq') { speak(RUN && RUN.q ? (RUN.phase === 'learn' ? lessonSpeech() : RUN.hint ? hintSpeech() : RUN.mech ? RUN.say : M.say(RUN.q)) : ''); return; }
 });
 
 /* ---------------- math: runs (one engine for all four modes) ---------------- */
@@ -484,8 +484,10 @@ function nextQ() {
  if (!q) { let n = 0; do { const lv = r.mode === 'adv' && r.boss ? pick(WORLDS[r.w].bossLv) : r.level; q = M.gen(lv); } while (r.q && q.t === r.q.t && q.x === r.q.x && q.y === r.q.y && ++n < 25); }
  if (r.mode === 'trial' || r.mode === 'place') delete q.story;
  r.q = q; r.err = null; r.attempt = 1; r.helped = false; r.hint = false; r.lock = false; r.buf = ''; r.start = performance.now(); r.choices = M.L[q.level].k === 'c' ? M.choices(q) : null;
+ r.mech = mechFor(r, q); if (r.mech) delete q.story; r.massist = null;
+ r.assist = !!r.mech && r.results.length > 0 && r.results[r.results.length - 1] < 2;
  renderRun();
- if (p.auto && !S.mute && r.mode !== 'trial') speak(M.say(q));
+ if (p.auto && !S.mute && r.mode !== 'trial') speak(r.mech ? r.say : M.say(q));
 }
 function lessonSpeech() { const r = RUN, L = r.les, st = L.steps[r.step]; return (r.step === 0 ? L.goal + ' ' : '') + st.t.join(' ') + (r.step === L.steps.length - 1 && L.tip ? ' ' + L.tip : ''); }
 function hintSpeech() { const h = M.hint(RUN.q); return h.lines.join(' ') + ` The answer is ${RUN.q.a}.`; }
@@ -534,6 +536,29 @@ function drawAct(a, el, done) {
   });
   return;
  }
+ if (a.k === 'tapcount') {
+  el.innerHTML = tapApples(a.n) + '<div class="count" id="acnt">Tap an apple!</div>';
+  let fin = false;
+  wireTap(el, {count: n => { $('acnt').textContent = String(n); if (n === a.n && !fin) { fin = true; setTimeout(() => { $('acnt').innerHTML = `<b>${a.n}!</b> You counted every apple, one time each.`; sfx.ok(); done(); }, 450); } }, dup: () => { $('acnt').textContent = 'You already counted that one!'; }});
+  return;
+ }
+ if (a.k === 'howmany') {
+  const opts = [...new Set([a.n - 1, a.n, a.n + 1].filter(v => v > 0))].sort(() => Math.random() - .5);
+  el.innerHTML = tapApples(a.n, {num: 1}) + `<div class="choices" id="hm">${opts.map(v => `<button data-v="${v}">${v}</button>`).join('')}</div><div class="count" id="acnt">How many apples?</div>`;
+  $('hm').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return;
+   if (+b.dataset.v === a.n) { b.classList.add('right'); el.querySelectorAll('#hm button').forEach(z => { z.disabled = true; }); $('acnt').innerHTML = `<b>Yes! The last number is ${a.n}, so there ${a.n === 1 ? 'is 1 apple' : `are ${a.n} apples`}.</b>`; sayIt(`Yes! The last number is ${a.n}.`); sfx.ok(); done(); }
+   else { b.classList.add('x'); b.disabled = true; sfx.no(); const all = el.querySelectorAll('.apl'); all[all.length - 1].classList.add('glow'); $('acnt').textContent = 'Look at the last apple. What number is on it?'; }
+  };
+  return;
+ }
+ if (a.k === 'fill') { // the child decides when to stop, then checks: stopping at the right number is the skill
+  let fin = false;
+  mBasket(el, a.n, a.n <= 5 ? 8 : 12, {assist: true, frozen: () => fin, check: v => { if (fin) return;
+   if (v === a.n) { fin = true; $('bcnt').innerHTML = `<b>Yes! ${M.pl(a.n, 'apple', 'apples')} in the basket.</b>`; sayIt(`Yes! ${a.n} in the basket!`); sfx.ok(); fx('star', 158, 120, 6); $('mdone').disabled = true; done(); }
+   else { sfx.no(); $('bcnt').textContent = v > a.n ? `That's too many! Tap an apple in the basket to take it out.` : `Not enough yet. We need ${a.n}.`; sayIt(v > a.n ? 'Too many!' : 'Not enough yet!'); }
+  }});
+  return;
+ }
  if (a.k === 'show') {
   el.innerHTML = `<div class="pvrow"><div class="rods">${Array.from({length: a.x}, () => rodH(true)).join('')}</div><div class="ones">${Array.from({length: a.y}, () => oneH(true)).join('')}</div></div>${pvLab(a.x, a.y)}`;
   done(); return;
@@ -557,6 +582,148 @@ function drawAct(a, el, done) {
  }
  done();
 }
+/* ---------------- hands-on tasks ----------------
+   Early skills are done with things kids can touch instead of picking an answer: fill a basket,
+   hop a number path, feed the birds, pack tens and ones on a boat. They run in Adventure and in a
+   lesson's "Let me try!" part, so kids practise the same way the lesson taught. Practice and Timed
+   Trial stay quick-answer, for speed. Every task still ends in submit(value), so coins, second tries,
+   hints and skill tracking work the same. After a miss, the next task (and the second try) turns on
+   a helper: numbers on the basket, a hop counter, the number built so far. */
+const MECH = {0: ['tap', 'basket'], 1: ['tap', 'basket'], 2: ['hop'], 3: ['feed'], 4: ['hop'], 5: ['hop'], 11: ['build']};
+const MECH_N = {basket: ['Apple Basket', '\u{1F9FA}'], hop: ['Bunny Hop', '\u{1F430}'], feed: ['Hungry Birds', '\u{1F426}'], build: ['Pack the Boat', '\u26F5']};
+const stageMech = lv => (MECH[lv] || []).filter(k => MECH_N[k]).pop();
+function mechFor(r, q) {
+ if (!(r.mode === 'adv' || r.mode === 'lesson') || q.again || q.review) return null;
+ const m = MECH[q.level]; if (!m) return null;
+ const k = m[r.results.length % m.length];
+ return k === 'tap' ? null : k;
+}
+const APL = c => `<svg viewBox="0 -5 40 46" aria-hidden="true"><circle cx="20" cy="22" r="16" fill="${c}"/><circle cx="14" cy="16" r="4.5" fill="#fff" opacity=".45"/><path d="M20 7 q2 -7 7 -9" stroke="#6b3e1f" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="28" cy="-1" rx="5.5" ry="3" fill="#2fb36b"/></svg>`;
+const aplH = (i, cls = '', c = '#e8413c', num = '') => `<button class="apl ${cls}" data-a="${i}" aria-label="apple">${APL(c)}<span class="n">${num}</span></button>`;
+const BIRD = '<svg viewBox="0 0 64 54" aria-hidden="true"><ellipse cx="30" cy="34" rx="21" ry="16" fill="#5aa9e6"/><circle cx="40" cy="22" r="12" fill="#5aa9e6"/><circle cx="44" cy="19" r="3" fill="#1b2440"/><path d="M51 21 L62 25 L51 29Z" fill="#ffb02e" class="beak"/><path d="M14 32 Q2 20 22 24Z" fill="#3b86c6"/><path d="M24 49 v4 M34 49 v4" stroke="#ffb02e" stroke-width="3"/></svg>';
+const shake = b => { b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); };
+/* A row of big apples. Tap one and it gets the next number (and says it), so counting has feedback. */
+function tapApples(n, o = {}) {
+ const a = Array.from({length: n}, (_, i) => aplH(i, o.cross && i >= n - o.cross ? 'x' : '', o.split !== undefined && i >= o.split ? '#2fb36b' : '#e8413c', o.num ? i + 1 : ''));
+ return `<div class="apples" ${o.num ? '' : 'data-tap'}>${a.join('')}</div>`;
+}
+function wireTap(root, cb = {}) {
+ root.querySelectorAll('.apples[data-tap]').forEach(g => {
+  let n = 0;
+  g.onclick = e => {
+   const b = e.target.closest('.apl'); if (!b || b.classList.contains('x') || b.classList.contains('gone')) return;
+   if (b.classList.contains('counted')) { shake(b); tone(220, .1, 'triangle'); if (cb.dup) cb.dup(); return; }
+   n++; b.classList.add('counted'); b.querySelector('.n').textContent = n; tone(420 + n * 40, .1, 'triangle'); sayIt(String(n)); if (cb.count) cb.count(n, b);
+  };
+  const rb = g.parentNode.querySelector('.recount');
+  if (rb) rb.onclick = () => { n = 0; g.querySelectorAll('.apl.counted').forEach(b => { b.classList.remove('counted'); b.querySelector('.n').textContent = ''; }); sfx.pop(); };
+ });
+}
+/* Apple pictures in questions become tappable (counting, adding and taking away up to 10). */
+function tapVis(q) {
+ let h = null;
+ if (q.t === 'count') h = tapApples(q.x);
+ else if (q.t === 'add' && q.level <= 4 && q.a <= 10) h = tapApples(q.a, {split: q.x});
+ else if (q.t === 'sub' && q.level <= 5 && q.x <= 10) h = tapApples(q.x, {cross: q.y});
+ return h && `<div class="vis tapv">${h}<div class="taprow"><span class="mute">Tap the apples to count</span><button class="recount">Count again</button></div></div>`;
+}
+/* Fill the basket (a ten frame) with N apples. Tap an apple in the basket to take it back out. */
+function mBasket(el, N, total, o) {
+ const inB = [], frozen = () => (RUN && RUN.lock) || (o.frozen && o.frozen());
+ el.innerHTML = `<div class="tree">${Array.from({length: total}, (_, i) => aplH(i)).join('')}</div><div class="basket ${o.assist ? 'assist' : ''}" id="bsk"></div><div class="count" id="bcnt"></div>${o.check ? '<div class="btns"><button class="big go" id="mdone" disabled>Done!</button></div>' : ''}`;
+ const draw = () => {
+  $('bsk').innerHTML = Array.from({length: 10}, (_, s) => `<span class="slot"><i>${s + 1}</i>${s < inB.length ? `<button class="apl in" data-b="${s}" aria-label="apple in the basket">${APL('#e8413c')}</button>` : ''}</span>`).join('');
+  el.querySelectorAll('.tree .apl').forEach(b => b.classList.toggle('gone', inB.includes(+b.dataset.a)));
+  if (o.assist) $('bcnt').textContent = inB.length ? `${M.pl(inB.length, 'apple', 'apples')} in the basket` : 'Tap an apple!';
+  if ($('mdone')) $('mdone').disabled = !inB.length;
+ };
+ el.querySelector('.tree').onclick = e => { const b = e.target.closest('.apl'); if (!b || frozen() || b.classList.contains('gone')) return; if (inB.length >= 10) return shake(b); inB.push(+b.dataset.a); tone(380 + inB.length * 40, .1, 'triangle'); if (o.assist) sayIt(String(inB.length)); draw(); };
+ $('bsk').onclick = e => { const b = e.target.closest('.apl'); if (!b || frozen()) return; inB.splice(+b.dataset.b, 1); tone(300, .08, 'triangle'); draw(); };
+ if ($('mdone')) $('mdone').onclick = () => o.check(inB.length);
+ draw();
+ return {assist: () => { o.assist = true; $('bsk').classList.add('assist'); draw(); }};
+}
+/* Bunny on a number path 0-10: start on x, hop y forward (adding) or back (taking away). */
+function mHop(el, q, assist) {
+ const back = q.t === 'sub', r = RUN; let pos = q.x, hops = 0;
+ el.innerHTML = `<div class="path" id="path">${Array.from({length: 11}, (_, i) => `<span class="stone ${i === q.x ? 'start' : ''}" data-v="${i}"><b>${i}</b></span>`).join('')}<div class="bun" id="bun"><svg viewBox="-60 -112 120 116">${A.pet('bunny')}</svg></div></div><div class="count" id="hopn"></div><div class="mbtns"><button class="big alt" id="hundo">Undo</button><button class="big hopb" id="hgo">${back ? '\u25C0 Hop back' : 'Hop \u25B6'}</button><button class="big go" id="mdone">Here!</button></div>`;
+ const draw = () => {
+  $('bun').style.left = ((pos + .5) / 11 * 100) + '%';
+  el.querySelectorAll('.stone').forEach(s => { const v = +s.dataset.v, k = back ? q.x - v : v - q.x; s.classList.toggle('hopped', k > 0 && k <= hops); s.dataset.h = k > 0 && k <= hops ? k : ''; });
+  $('hopn').textContent = assist ? `${M.pl(hops, 'hop', 'hops')} of ${q.y}` : hops ? '\u2022 '.repeat(hops).trim() : `Start on ${q.x}`;
+  $('path').classList.toggle('assist', !!assist);
+ };
+ $('hgo').onclick = () => { if (r.lock) return; const to = pos + (back ? -1 : 1); if (to < 0 || to > 10) return shake($('bun')); pos = to; hops++; const b = $('bun'); b.classList.remove('hop'); void b.offsetWidth; b.classList.add('hop'); tone(back ? 520 - hops * 30 : 400 + hops * 40, .1, 'triangle'); sayIt(String(pos)); draw(); };
+ $('hundo').onclick = () => { if (r.lock || !hops) return; hops--; pos += back ? 1 : -1; tone(300, .08, 'triangle'); draw(); };
+ $('mdone').onclick = () => mcheck(pos);
+ draw();
+ return {assist: () => { assist = true; draw(); }};
+}
+/* Feed the birds: tap y apples to feed them, then say how many apples are left. */
+function mFeed(el, q, assist) {
+ const r = RUN; let fed = 0;
+ el.innerHTML = `<div class="birds">${Array.from({length: q.y}, () => `<span class="bird">${BIRD}</span>`).join('')}</div><div class="apples feed">${Array.from({length: q.x}, (_, i) => aplH(i)).join('')}</div><div class="count" id="bcnt"></div><div id="fch"></div>`;
+ const g = el.querySelector('.feed');
+ const ask = () => {
+  if (RUN !== r || r.hint) return;
+  r.say = 'How many apples are left?'; $('qq').innerHTML = '<div class="q sm mq">How many apples are <b>left</b>?</div>'; sayIt(r.say);
+  g.onclick = null; g.setAttribute('data-tap', ''); wireTap(el);
+  if (assist) num();
+  $('fch').innerHTML = `<div class="choices" id="ch">${M.choices(q).map(v => `<button data-v="${v}">${v}</button>`).join('')}</div>`;
+  $('ch').onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled) mcheck(+b.dataset.v, b); };
+ };
+ const num = () => { let n = 0; g.querySelectorAll('.apl:not(.gone)').forEach(b => { b.classList.add('counted'); b.querySelector('.n').textContent = ++n; }); };
+ g.onclick = e => {
+  const b = e.target.closest('.apl'); if (!b || r.lock || b.classList.contains('gone')) return;
+  if (fed >= q.y) { shake(b); $('bcnt').textContent = 'The birds are full!'; return; }
+  b.classList.add('gone'); el.querySelectorAll('.bird')[fed].classList.add('fed'); fed++; tone(500 + fed * 50, .1, 'triangle'); sayIt(String(fed));
+  $('bcnt').textContent = fed < q.y ? `${M.pl(fed, 'bird', 'birds')} fed` : 'Yum! All fed.';
+  if (fed === q.y) setTimeout(ask, 600);
+ };
+ if (!q.y) setTimeout(ask, 50);
+ return {assist: () => { assist = true; if (fed === q.y) num(); }};
+}
+/* Pack a number on the boat with tens (blue sticks) and ones (orange blocks), then check. */
+function mBuild(el, q, assist) {
+ const r = RUN; let x = 0, y = 0;
+ el.innerHTML = `<div class="boat"><div class="pvrow" id="bset"></div></div><div id="bnum"></div><div class="bbtns"><button class="addt" data-b="t+">+ ten</button><button class="addo" data-b="o+">+ one</button><button class="sub" data-b="t-">\u2212 ten</button><button class="sub" data-b="o-">\u2212 one</button></div><div class="count" id="acnt"></div><div class="btns"><button class="big go" id="mdone">Check!</button></div>`;
+ const draw = () => {
+  $('bset').innerHTML = `<div class="rods">${Array.from({length: x}, () => rodH(true)).join('')}</div><div class="ones">${Array.from({length: y}, () => oneH(true)).join('')}</div>`;
+  $('bnum').innerHTML = assist ? pvLab(x, y) : '';
+  if (assist) $('acnt').innerHTML = `${q.a} is <b class="tn">${M.pl(Math.floor(q.a / 10), 'ten', 'tens')}</b> and <b class="on">${M.pl(q.a % 10, 'one', 'ones')}</b>.`;
+ };
+ el.querySelectorAll('[data-b]').forEach(b => b.onclick = () => {
+  if (r.lock) return; const k = b.dataset.b;
+  if (k === 't+') { if (x >= 9) return; x++; } if (k === 't-') { if (!x) return; x--; } if (k === 'o-') { if (!y) return; y--; }
+  if (k === 'o+') { if (x >= 9 && y >= 9) return; y++; if (y === 10) { y = 0; x++; sayIt('10 ones make a ten!'); tone(880, .15, 'triangle'); } }
+  tone(k[1] === '+' ? 660 : 440, .08, 'triangle'); draw();
+ });
+ $('mdone').onclick = () => mcheck(x * 10 + y);
+ draw();
+ return {assist: () => { assist = true; draw(); }};
+}
+function mcheck(v, btn) {
+ const r = RUN; if (!r || r.lock) return;
+ submit(v, btn);
+ if (RUN === r && !r.lock && !r.hint && r.attempt === 2 && !r.assist) { r.assist = true; if (r.massist) r.massist(); }
+}
+function renderMech() {
+ const r = RUN, q = r.q, k = r.mech, pl = M.pl;
+ const t = {
+  basket: [`Put <b>${q.a}</b> ${q.a === 1 ? 'apple' : 'apples'} in the basket.`, `Put ${pl(q.a, 'apple', 'apples')} in the basket.`],
+  hop: q.t === 'sub' ? [`Bunny is on <b>${q.x}</b>. Hop back <b>${q.y}</b>. Where does Bunny land?`, `Bunny is on ${q.x}. Hop back ${q.y}. Where does Bunny land?`]
+   : [`Bunny is on <b>${q.x}</b>. Hop <b>${q.y}</b> more. Where does Bunny land?`, `Bunny is on ${q.x}. Hop ${q.y} more. Where does Bunny land?`],
+  feed: q.y === 1 ? [`There are <b>${q.x}</b> apples. The bird wants <b>1</b>. Tap an apple to feed it.`, `There are ${q.x} apples. The bird wants 1. Feed it!`]
+   : [`There are <b>${q.x}</b> apples. The birds want <b>${q.y}</b>. Tap ${q.y} apples to feed them.`, `There are ${q.x} apples. The birds want ${q.y}. Feed them!`],
+  build: [`Pack <b>${q.a}</b> on the boat with tens and ones.`, `Pack ${q.a} on the boat with tens and ones.`]
+ }[k];
+ r.say = t[1];
+ $('view').innerHTML = runHeader() + `<div id="qq"><div class="q sm mq">${t[0]}</div></div><div class="mech m-${k}" id="mech"></div><div class="fb" id="fb" aria-live="polite"></div>` + (r.mode === 'lesson' ? '<button class="helpb" id="showme">Show me how</button>' : '');
+ const el = $('mech');
+ const ctl = k === 'basket' ? mBasket(el, q.a, q.a <= 5 ? 8 : 12, {assist: r.assist, check: v => mcheck(v)}) : k === 'hop' ? mHop(el, q, r.assist) : k === 'feed' ? mFeed(el, q, r.assist) : mBuild(el, q, r.assist);
+ r.massist = ctl.assist;
+ const sm = $('showme'); if (sm) sm.onclick = () => { r.helped = true; r.hint = true; r.hintOnly = true; renderRun(); };
+}
 function runHeader() {
  const r = RUN, p = P();
  const back = `<button class="back" data-menu>Menu</button>`;
@@ -569,7 +736,8 @@ function runHeader() {
  if (r.mode === 'adv') {
   const W = WORLDS[r.w];
   if (r.boss) return `<div class="row">${back}<b>${esc(W.n)}: boss battle</b>${sayb}</div><div class="boss"><svg id="bossart" viewBox="-60 -112 120 116">${A.pet(W.boss.pet)}</svg><div><b>${esc(W.boss.n)}</b><div class="hp">${Array.from({length: r.need}, (_, i) => `<i class="${i < r.need - r.hp ? 'gone' : ''}"></i>`).join('')}</div><span class="mute">${r.total - r.results.length} questions left</span></div></div>`;
-  return `<div class="row">${back}<b>${esc(W.n)}, stage ${r.s + 1}</b>${sayb}</div><div class="row"><span class="mute">${esc(M.L[r.level].n)}. Get ${r.need} of ${r.total} right!</span></div><div class="dots">${dots}</div>`;
+  const sm = stageMech(r.level);
+  return `<div class="row">${back}<b>${sm ? `${MECH_N[sm][1]} ${MECH_N[sm][0]}` : `${esc(W.n)}, stage ${r.s + 1}`}</b>${sayb}</div><div class="row"><span class="mute">${sm ? `${esc(W.n)}, stage ${r.s + 1}: ` : ''}${esc(M.L[r.level].n)}. Get ${r.need} of ${r.total} right!</span></div><div class="dots">${dots}</div>`;
  }
  return back;
 }
@@ -607,12 +775,14 @@ function renderRun() {
   if (P().auto && !S.mute) speak(hintSpeech());
   return;
  }
- const lvk = M.L[q.level].k, vis = M.visual(q);
+ if (r.mech) return renderMech();
+ const lvk = M.L[q.level].k, vis = M.visual(q), tv = r.mode === 'trial' ? null : tapVis(q);
  const qhtml = q.story ? `<div class="story">${esc(q.story)}</div>` : q.t === 'count' ? `<div class="q sm">How many apples?</div>` : `<div class="q ${q.t === 'place' || q.t === 'skip' ? 'sm' : ''}">${esc(M.text(q))}</div>`;
- $('view').innerHTML = runHeader() + (q.again ? '<span class="mute" style="text-align:center">This one came back. You can do it!</span>' : q.review ? `<span class="mute" style="text-align:center">Quick review: ${esc(M.L[q.sk].n)}</span>` : '') + `<div id="qq">${qhtml}</div>${vis ? `<div class="vis">${vis}</div>` : ''}
+ $('view').innerHTML = runHeader() + (q.again ? '<span class="mute" style="text-align:center">This one came back. You can do it!</span>' : q.review ? `<span class="mute" style="text-align:center">Quick review: ${esc(M.L[q.sk].n)}</span>` : '') + `<div id="qq">${qhtml}</div>${tv || (vis ? `<div class="vis">${vis}</div>` : '')}
  ${lvk === 'c' ? `<div class="choices" id="ch">${r.choices.map(v => `<button data-v="${v}">${v}</button>`).join('')}</div>` : `<div class="ans" id="buf">${r.buf || '?'}</div><div class="pad" id="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-k="${n}">${n}</button>`).join('')}<button data-k="del" aria-label="Delete">Del</button><button data-k="0">0</button><button data-k="go" class="go">Go</button></div>`}
  <div class="fb" id="fb" aria-live="polite"></div>${r.mode === 'lesson' ? '<button class="helpb" id="showme">Show me how</button>' : ''}`;
  if (innerWidth < 700) { const qq = $('qq'); if (qq && qq.scrollIntoView) qq.scrollIntoView({block: 'start', behavior: 'smooth'}); }
+ if (tv) wireTap($('view'));
  const ch = $('ch'); if (ch) ch.onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled) submit(+b.dataset.v, b); };
  const pad = $('pad'); if (pad) pad.onclick = e => { const b = e.target.closest('button'); if (b) padKey(b.dataset.k); };
  const sm = $('showme'); if (sm) sm.onclick = () => { r.helped = true; r.hint = true; r.hintOnly = true; renderRun(); };
@@ -623,7 +793,7 @@ function padKey(k) {
  const b = $('buf'); if (b) b.textContent = r.buf || '?';
 }
 addEventListener('keydown', e => {
- if (!RUN || MV !== 'run' || TAB !== 'math' || !$('ov').hidden || RUN.hint || RUN.phase === 'learn' || !RUN.q) return;
+ if (!RUN || MV !== 'run' || TAB !== 'math' || !$('ov').hidden || RUN.hint || RUN.phase === 'learn' || !RUN.q || RUN.mech) return;
  if (/^(\d|Enter|Backspace)$/.test(e.key)) e.preventDefault();
  if (M.L[RUN.q.level].k === 'p') { if (/^\d$/.test(e.key)) padKey(e.key); else if (e.key === 'Backspace') padKey('del'); else if (e.key === 'Enter') padKey('go'); }
  else if (/^[1-4]$/.test(e.key)) { const b = document.querySelectorAll('#ch button')[+e.key - 1]; if (b && !b.disabled) submit(+b.dataset.v, b); }
@@ -890,7 +1060,7 @@ function renderMap() {
  let nextFound = false;
  const head = `<svg class="me" viewBox="30 30 140 140">${A.char(Object.assign(look(p), {eq: Object.assign({}, p.eq, {back: null, hand: null})}))}</svg>`;
  $('view').innerHTML = `<div class="row"><button class="back" data-menu>Menu</button><b>Adventure</b></div>` + WORLDS.map((W, w) => {
-  const nodes = W.levels.map((lv, s) => { const open = stageOpen(p, w, s), st = p.adv[w + '-' + s] || 0, nx = open && !st && !nextFound; if (nx) nextFound = true; return `<button class="node ${open ? '' : 'lock'} ${nx ? 'next' : ''}" data-w="${w}" data-s="${s}" ${open ? '' : 'disabled'} aria-label="Stage ${s + 1}: ${esc(M.L[lv].n)}">${nx ? head : ''}<span class="c" style="background:${W.c}">${open ? s + 1 : LOCK}</span>${starsHTML(st)}</button>`; }).join('');
+  const nodes = W.levels.map((lv, s) => { const open = stageOpen(p, w, s), st = p.adv[w + '-' + s] || 0, nx = open && !st && !nextFound; if (nx) nextFound = true; return `<button class="node ${open ? '' : 'lock'} ${nx ? 'next' : ''}" data-w="${w}" data-s="${s}" ${open ? '' : 'disabled'} aria-label="Stage ${s + 1}: ${esc(M.L[lv].n)}${stageMech(lv) ? ', ' + MECH_N[stageMech(lv)][0] : ''}">${nx ? head : ''}<span class="c" style="background:${W.c}">${open ? s + 1 : LOCK}</span>${stageMech(lv) ? `<span class="mk" aria-hidden="true">${MECH_N[stageMech(lv)][1]}</span>` : ''}${starsHTML(st)}</button>`; }).join('');
   const bo = bossOpen(p, w), bst = p.adv[w + '-b'], bnx = bo && !bst && !nextFound; if (bnx) nextFound = true;
   return `<div class="world"><h3 style="background:${W.c}">${esc(W.n)} <small>${worldOpen(p, w) ? `${W.levels.filter((_, s) => p.adv[w + '-' + s]).length} of ${W.levels.length} stages` : 'Locked'}</small></h3><div class="nodes">${nodes}<button class="node bossn ${bo ? '' : 'lock'} ${bnx ? 'next' : ''}" data-w="${w}" data-s="b" ${bo ? '' : 'disabled'} aria-label="Boss: ${esc(W.boss.n)}">${bnx ? head : ''}<span class="c"><svg viewBox="-60 -112 120 116">${A.pet(W.boss.pet)}</svg></span><span style="font-size:13px">${bst ? 'Beaten!' : 'Boss'}</span></button></div></div>`;
  }).join('');

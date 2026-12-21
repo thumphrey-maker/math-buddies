@@ -55,16 +55,19 @@ function example(level) {
 
 /* Steps for each kind of skill. Each step: {pic, t: [sentences]}. */
 const B = {};
-B[0] = B[1] = q => ({
+/* Counting is done, not read: tap each apple (each tap says the next number), learn that the last
+   number tells how many, then make a number in a basket. Touch, say, and stop at the right number. */
+B[0] = B[1] = q => { let m; do { m = q.x <= 5 ? R(2, 5) : R(5, 10); } while (m === q.x);
+ return {
  goal: 'I can count to find how many.',
  words: [['Count', 'say the numbers in order, one number for each thing'], ['How many', 'the last number you say']],
  steps: [
-  {pic: P.apples(q.x), t: ['Touch each apple one at a time.', 'Say one number for each apple.']},
-  {pic: P.apples(q.x, {num: 1}), t: [`Count: ${nums(0, q.x).join(', ')}.`, 'Don\'t skip one, and don\'t count one twice!']},
-  {pic: P.apples(q.x, {num: 1}), t: [`The last number we said was ${q.x}.`, `So there ${q.x === 1 ? 'is 1 apple' : `are ${q.x} apples`}.`]}
+  {act: {k: 'tapcount', n: q.x}, t: ['Touch each apple one time.', 'Each touch says the next number.']},
+  {act: {k: 'howmany', n: q.x}, t: ['How many apples are there?', 'The last number you said tells how many!']},
+  {act: {k: 'fill', n: m}, t: [`You counted ${q.x}! Now you make ${m}.`, `Put ${pl(m, 'apple', 'apples')} in the basket. Stop at ${m}!`]}
  ],
  tip: q.x > 5 ? 'Count across each row, left to right, like reading a book.' : 'If you move the apples around, there are still the same number.'
-});
+}; };
 B[2] = q => ({
  goal: 'I can add by putting groups together.',
  words: [['+ (plus)', 'put together'], ['= (equals)', 'is the same as']],
