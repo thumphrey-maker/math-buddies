@@ -45,6 +45,7 @@ async function session(b, opt, errs) {
   } else if (r.mech === 'twins') {
    for (let i = 0; i < q.x; i++) await tap('#wadd');
    await W(900); ok(await pg.$('#ch'), 'twins: matching the pools asks how many in all');
+   ok(await pg.evaluate(() => getComputedStyle(document.getElementById('wb')).display === 'none' && document.getElementById('ch').getBoundingClientRect().width >= .8 * document.getElementById('mech').getBoundingClientRect().width), 'twins: add buttons hide and answer choices use the full width');
    const v = off ? (await pg.$$eval('#ch button', bs => bs.map(b => +b.dataset.v))).find(v => v !== q.a) : q.a;
    await tap(`#ch button[data-v="${v}"]`);
   } else if (r.mech === 'crab') {
