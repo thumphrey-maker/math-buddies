@@ -90,7 +90,9 @@ const STAT = {
 const skillOf = x => x.s !== undefined ? x.s : x.l;
 const median = a => { if (!a.length) return 0; const b = a.slice().sort((x, y) => x - y), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
 function skillInfo(p, lv) {
- const all = p.log.filter(x => skillOf(x) === lv && !(x.m === 'c' && !x.ok)), rec = all.slice(-12), n = rec.length; // a level-check miss only sets the level; it doesn't count against the skill
+ const all = p.log.filter(x => skillOf(x) === lv && !x.h && !(x.m === 'c' && !x.ok)), rec = all.slice(-12), n = rec.length; // a level-check miss only sets the level; it doesn't count against the skill
+ // h = right on the first try with the helper on: a real success, but not proof they can do it alone, so it is kept out of the status
+ const aided = p.log.filter(x => skillOf(x) === lv && x.h).length;
  const first = rec.filter(x => x.ok).length, acc = n ? first / n : 0, med = median(rec.filter(x => x.ok).map(x => x.t));
  const last = all.length ? all[all.length - 1].d : 0, errs = {};
  all.slice(-20).forEach(x => { if (x.e && x.e !== 'other') errs[x.e] = (errs[x.e] || 0) + 1; });
@@ -103,7 +105,7 @@ function skillInfo(p, lv) {
  else st = 'star';
  if (st === 'star') { if (!p.mast[lv]) p.mast[lv] = Date.now(); if (Date.now() - last > 7 * 864e5 && last) st = 'check'; }
  const top = Object.keys(errs).sort((a, b) => errs[b] - errs[a])[0];
- return {lv, n, total: all.length, acc, med, last, st, errs, top: top && errs[top] >= 2 ? top : null};
+ return {lv, n, total: all.length, acc, med, last, st, errs, top: top && errs[top] >= 2 ? top : null, aided};
 }
 /* Skills a child has reached (current level and below, plus anything played). */
 function skillList(p) { const top = Math.max(p.level, ...p.log.map(skillOf)); return M.L.slice(0, Math.min(top + 1, M.L.length - 1)).map((_, i) => skillInfo(p, i)); }
@@ -805,16 +807,17 @@ function submit(v, btn) {
  const q = r.q, ok = v === q.a, secs = (performance.now() - r.start) / 1000, fb = $('fb');
  if (ok) {
   r.lock = true;
-  const first = r.attempt === 1 && !r.helped;
+  const first = r.attempt === 1 && !r.helped, aided = first && !!r.assist;
   const fastLim = (M.L[q.level].k === 'c' ? 5 : 8) + (q.story ? 6 : 0);
-  const fast = first && secs < fastLim;
+  const fast = first && !aided && secs < fastLim;
   let gain = r.mode === 'trial' ? (r.level >= p.level - 2 ? 1 : 0) : r.helped ? 0 : first ? 2 + (fast ? 1 : 0) : 1;
-  if (first) { p.streak++; p.best = Math.max(p.best, p.streak); if (p.streak % 5 === 0 && r.mode !== 'trial') gain += 5; } else p.streak = 0;
+  if (aided) {} // a helped answer neither grows nor breaks the streak
+  else if (first) { p.streak++; p.best = Math.max(p.best, p.streak); if (p.streak % 5 === 0 && r.mode !== 'trial') gain += 5; } else p.streak = 0;
   p.coins += gain; r.coins += gain;
-  record(first ? 2 : r.helped ? 0 : 1, secs);
+  record(first ? 2 : r.helped ? 0 : 1, secs, aided);
   if (r.mode === 'practice' && !q.review) p.fast = fast && !q.again ? p.fast + 1 : 0;
   if (btn) btn.classList.add('right');
-  if (fb) { fb.className = 'fb ok'; fb.textContent = r.mode === 'trial' ? 'Yes!' : `${pick(CHEER)}${gain ? ` +${gain} coins` : ''}${fast ? ' Speedy!' : ''}${p.streak >= 3 ? ` ${p.streak} in a row!` : ''}`; }
+  if (fb) { fb.className = 'fb ok'; fb.textContent = r.mode === 'trial' ? 'Yes!' : aided ? `${pick(['You did it!', 'Great teamwork!', 'You got it!'])} +${gain} coins. Next one on your own!` : `${pick(CHEER)}${gain ? ` +${gain} coins` : ''}${fast ? ' Speedy!' : ''}${p.streak >= 3 ? ` ${p.streak} in a row!` : ''}`; }
   sfx.ok(); if (gain) setTimeout(sfx.coin, 200);
   if (r.mode !== 'trial') { celebrate(p.streak > 0 && p.streak % 5 === 0); if (gain) floatText(`+${gain}`, 158, 96); if (p.streak > 0 && p.streak % 5 === 0) kidSay(`${p.streak} in a row!`); }
   else { fx('coin', 158, 120, 2); }
@@ -841,16 +844,17 @@ function submit(v, btn) {
   else { r.hint = true; renderRun(); kidAct('hmm'); kidSay("Let's figure it out!"); }
  }
 }
-function record(res, secs) {
+function record(res, secs, aided) {
  const r = RUN, p = P(), q = r.q;
  p.total++; if (res === 2) p.right++;
- p.log.push({l: q.level, s: q.sk !== undefined ? q.sk : q.level, ok: res === 2, t: Math.round(secs * 10) / 10, d: Date.now(), m: r.mode === 'place' ? 'c' : r.mode[0], e: r.err || undefined}); if (p.log.length > 1500) p.log.splice(0, p.log.length - 1500);
+ p.log.push({l: q.level, s: q.sk !== undefined ? q.sk : q.level, ok: res === 2, t: Math.round(secs * 10) / 10, d: Date.now(), m: r.mode === 'place' ? 'c' : r.mode[0], e: r.err || undefined, h: aided ? 1 : undefined}); if (p.log.length > 1500) p.log.splice(0, p.log.length - 1500);
  const d = dayInfo(p); d.n++;
  r.results.push(res); if (r.mode === 'trial' && res) r.score++;
  if (r.mode === 'practice' && !q.review) { p.rec.push(res); if (p.rec.length > 8) p.rec.shift(); }
  if (r.mode !== 'place') syncSkill(p, q.sk !== undefined ? q.sk : q.level);
  const sec = SEC_OF[r.mode];
- if (sec && (r.mode === 'practice' || counts(p, q.level))) { if (res === 2) { p.cnt[sec]++; p.tst++; p.tbest = Math.max(p.tbest, p.tst); } else p.tst = 0; }
+ if (aided) r.aided = (r.aided || 0) + 1;
+ if (sec && (r.mode === 'practice' || counts(p, q.level))) { if (res === 2) { p.cnt[sec]++; if (!aided) { p.tst++; p.tbest = Math.max(p.tbest, p.tst); } } else p.tst = 0; }
 }
 function bossHit() {
  const r = RUN; r.hp = Math.max(0, r.hp - 1);
@@ -906,7 +910,7 @@ function finishLesson() {
  const r = RUN, p = P(), first = r.results.filter(x => x === 2).length, stars = first >= 5 ? 3 : first >= 3 ? 2 : 1, bonus = stars > (p.lessons[r.level] || 0) ? 5 : 0, good = first >= 2;
  p.coins += bonus; p.lessons[r.level] = Math.max(p.lessons[r.level] || 0, stars);
  let msg = '';
- if (first >= 4 && r.level > p.level) { p.ups += r.level - p.level; p.level = r.level; p.rec = []; p.retry = []; msg = `<p>Your practice level moved up to <b>${esc(M.L[p.level].n)}</b>!</p>`; }
+ if (first - (r.aided || 0) >= 4 && r.level > p.level) { p.ups += r.level - p.level; p.level = r.level; p.rec = []; p.retry = []; msg = `<p>Your practice level moved up to <b>${esc(M.L[p.level].n)}</b>!</p>`; }
  save(); drawTop(); sfx.win(); confetti(); celebrate(true);
  let nxt = r.level + 1 < M.L.length - 1 ? r.level + 1 : null;
  if (nxt !== null && !(nxt <= p.level + 1 || p.lessons[nxt]) || !good) nxt = null;
@@ -997,7 +1001,7 @@ function finishAdv(win) {
   p.adv[key] = Math.max(p.adv[key] || 0, stars);
   bonus = firstWin ? (r.boss ? 30 : 5) : 2;
   if (r.boss) { const it = A.IT[W.boss.gift]; if (it && !p.owned.includes(it.key)) { p.owned.push(it.key); p.fresh.push(it.key); gift = `<p style="font-size:20px">You won the <b>${esc(it.n)}</b>! Find it in the ${it.s === 'pet' ? 'Pets' : 'Closet'}.</p><div style="display:flex;justify-content:center">${A.icon(it, look(p)).replace('<svg', '<svg width="120" height="110"')}</div>`; } else if (firstWin) { bonus += 60; gift = '<p>You already have the prize, so here are 60 extra coins!</p>'; } }
-  if (!r.boss && stars >= 2 && r.level > p.level) { p.ups += r.level - p.level; p.level = r.level; p.rec = []; p.retry = []; }
+  if (!r.boss && first - (r.aided || 0) >= r.need && r.level > p.level) { p.ups += r.level - p.level; p.level = r.level; p.rec = []; p.retry = []; }
   p.coins += bonus; sfx.win(); confetti(); celebrate(true);
  } else { sfx.no(); kidAct('hmm'); }
  save(); drawTop();
@@ -1208,18 +1212,18 @@ function report(p) {
   ${check.length ? `<div class="rg"><h4 style="color:#7b61ff">Check-up due</h4><ul>${list(check, s => `<li>${nm(s)} (last practiced ${when(s.last)})</li>`)}</ul></div>` : ''}
   ${pats.length ? `<div class="rg wide"><h4>Mistake patterns (last 150 answers)</h4><ul>${pats.map(k => `<li><b>${esc(M.MISTAKES[k].n)}</b> (${errs[k]} times). ${esc(M.MISTAKES[k].g)}</li>`).join('')}</ul></div>` : ''}
  </div>
- <details><summary style="font-weight:800;min-height:44px;display:flex;align-items:center">Skill by skill</summary><table class="sktab"><tr><th>Skill</th><th>Status</th><th>First try</th><th>Speed</th><th>Last</th></tr>${L.map(s => `<tr><td>${nm(s)}</td><td style="color:${STAT[s.st].c};font-weight:800">${STAT[s.st].g}</td><td>${s.n ? Math.round(s.acc * 100) + '%' : '-'}</td><td>${s.med ? s.med.toFixed(1) + 's' : '-'}</td><td>${when(s.last)}</td></tr>`).join('')}</table><p class="mute">Status uses each skill's last 12 answers. Strong means 85% or more right on the first try at a quick pace. Strong skills come back for a check-up after a week away, and older shaky skills are mixed into Practice every 5th question.</p></details>`;
+ <details><summary style="font-weight:800;min-height:44px;display:flex;align-items:center">Skill by skill</summary><table class="sktab"><tr><th>Skill</th><th>Status</th><th>First try</th><th>With helper</th><th>Speed</th><th>Last</th></tr>${L.map(s => `<tr><td>${nm(s)}</td><td style="color:${STAT[s.st].c};font-weight:800">${STAT[s.st].g}</td><td>${s.n ? Math.round(s.acc * 100) + '%' : '-'}</td><td>${s.aided || '-'}</td><td>${s.med ? s.med.toFixed(1) + 's' : '-'}</td><td>${when(s.last)}</td></tr>`).join('')}</table><p class="mute">Status uses each skill's last 12 answers done without help. "With helper" counts right answers given while a hands-on helper was showing (after a miss); they earn coins and stars but don't count toward Strong or move the level up. Strong means 85% or more right on the first try at a quick pace. Strong skills come back for a check-up after a week away, and older shaky skills are mixed into Practice every 5th question.</p></details>`;
 }
 function parents() {
  stopRun(); if (TAB === 'math') { MV = 'menu'; }
  const row = p => {
-  const l = p.log.slice(-30), acc = l.length ? Math.round(l.filter(x => x.ok).length / l.length * 100) : 0, okT = l.filter(x => x.ok), avg = okT.length ? (okT.reduce((s, x) => s + x.t, 0) / okT.length).toFixed(1) : '-';
+  const l = p.log.slice(-30), hl = l.filter(x => x.h).length, acc = l.length ? Math.round(l.filter(x => x.ok && !x.h).length / l.length * 100) : 0, okT = l.filter(x => x.ok), avg = okT.length ? (okT.reduce((s, x) => s + x.t, 0) / okT.length).toFixed(1) : '-';
   const advStars = Object.values(p.adv).reduce((s, x) => s + x, 0), les = Object.keys(p.lessons).length;
   const fresh = p.alerts.filter(a => !a.seen).reverse(), old = p.alerts.filter(a => a.seen).slice(-6).reverse(), ago = d => { const m = Math.floor((Date.now() - d) / 6e4); return m < 60 ? `${m || 1} min ago` : m < 1440 ? `${Math.floor(m / 60)} h ago` : `${Math.floor(m / 1440)} d ago`; }, icon = {backup: '\ud83d\udcbe', trophy: '\ud83c\udfc6', help: '\u26a0\ufe0f', star: '\u2b50', check: '\u21bb', up: '\u2b06\ufe0f', down: '\u2b07\ufe0f', place: '\ud83c\udfaf'};
   const alertsHTML = (fresh.length ? `<div class="alerts"><h4>New since you last looked</h4>${fresh.map(a => `<div class="al al-${a.type}"><span>${icon[a.type] || ''}</span><span>${esc(a.txt)}</span><span class="mute">${ago(a.d)}</span></div>`).join('')}</div>` : '<p class="mute">Nothing new since you last looked.</p>') + (old.length ? `<details><summary style="font-weight:700;min-height:40px;display:flex;align-items:center">Earlier notes</summary>${old.map(a => `<div class="al"><span>${icon[a.type] || ''}</span><span>${esc(a.txt)}</span><span class="mute">${ago(a.d)}</span></div>`).join('')}</details>` : '');
   return `<div class="prow"><div class="top"><span>${esc(p.name)}</span><span>Level ${p.level + 1}: ${esc(M.L[p.level].n)} (${M.L[p.level].gr === 'K' ? 'Kindergarten' : M.L[p.level].gr + ' grade'})</span></div>
   ${alertsHTML}<div class="bar" aria-label="Recent accuracy"><span style="width:${acc}%"></span></div>
-  <span>Last 30 answers: <b>${acc}%</b> right on the first try · ${avg}s per correct answer</span>
+  <span>Last 30 answers: <b>${acc}%</b> right on the first try on their own${hl ? ` (+${hl} with a helper)` : ''} · ${avg}s per correct answer</span>
   <span>Level check: ${p.placed ? (checkDue(p) ? '<b>due now</b>' : `next in ${Math.ceil((p.placed + MONTH - Date.now()) / 864e5)} days`) : 'not done yet'}</span>
   <span>Today: <b>${dayInfo(p).n}</b> questions · All time: ${p.total} · Best streak: ${p.best} · Lessons done: ${les} · Adventure stars: ${advStars} · Trophies: ${TROPHIES.filter(t => p.tro[t.id]).length} of ${TROPHIES.length}${p.tro.uber ? ' + Galaxy Champion' : ''}</span>
   ${report(p)}
@@ -1305,7 +1309,7 @@ function start() {
  drawTop(); drawBadge(); drawScene(); render();
  const p0 = P(); if (p0 && checkDue(p0) && !(p0.snooze > Date.now())) setTimeout(() => { if ($('ov').hidden && !RUN) placeIntro(); }, 700);
 }
-window.MBDebug = {get run() { return RUN; }, get state() { return S; }, TROPHIES, UBER, checkTrophies};
+window.MBDebug = {get run() { return RUN; }, get state() { return S; }, TROPHIES, UBER, checkTrophies, skillInfo};
 start();
 if ('serviceWorker' in navigator && location.protocol === 'https:' && window.top === window) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

@@ -116,6 +116,52 @@ const SAVE = {lv: 2, appv: 10, cur: 'p1', mute: true, bkNag: now, ps: [KID]};
  ok(['0-2', '0-3', '0-5', '1-5'].every(k => after.adv[k] >= 1) && after.adv['0-b'] === 3, 'adventure stars added: ' + JSON.stringify(after.adv));
  ok(after.lessons[0] >= 1 && after.lessons[3] === 3 && after.trial[4] === 11, 'lesson stars added, old ones kept');
  ok(after.coins > 412 && after.level === 12 && after.eq.pet === 'cat' && after.owned.includes('neck:medal'), 'coins grew, level, pet and items kept');
+ // Helped answers: kept apart from independent mastery, still rewarded.
+ {
+  const c2 = await b.newContext({...devices['iPad (gen 7)']}), p2 = await c2.newPage(); p2.on('pageerror', e => errs.push(e.message));
+  const old = Array.from({length: 12}, (_, i) => ({l: 2, s: 2, ok: true, t: 2, d: now - 1000 * i, m: 'p'})); // history from before this change: no helper marks
+  const k2 = Object.assign(JSON.parse(JSON.stringify(KID)), {level: 0, coins: 50, adv: {'0-0': 3}, log: old, streak: 4, best: 4, tst: 4, tbest: 4});
+  await p2.addInitScript(([k, v]) => { if (!localStorage.getItem(k)) localStorage.setItem(k, v); }, [KEY, JSON.stringify(Object.assign({}, SAVE, {ps: [k2]}))]);
+  await p2.goto(URL); await p2.waitForTimeout(500);
+  ok(await p2.evaluate(() => MBDebug.skillInfo(MBDebug.state.ps[0], 2).st) === 'star', 'old history without helper marks still counts (Strong)');
+  // Stage 2 (Counting to 10): miss, helped, miss, helped, then 2 on their own. 4 of 6 right, but only 2 alone.
+  await p2.click('[data-mv="adv"]', {force: true}); await p2.waitForTimeout(300); await p2.click('.node[data-w="0"][data-s="1"]', {force: true}); await p2.waitForTimeout(400);
+  const r2 = () => p2.evaluate(() => { const r = MBDebug.run; return {mech: r.mech, assist: r.assist, q: r.q, lock: r.lock}; });
+  const doTask = async wrongFirst => { const r = await r2(), q = r.q;
+   const answer = async v => { if (r.mech === 'basket') { while (await p2.$('#bsk .apl')) await p2.click('#bsk .apl', {force: true}); for (let i = 0; i < v; i++) await p2.click('.tree .apl:not(.gone)', {force: true}); await p2.click('#mdone', {force: true}); } else { const btn = await p2.$(`#ch button[data-v="${v}"]:not(:disabled)`) || await p2.$(`#ch button:not(:disabled):not([data-v="${q.a}"])`); await btn.click({force: true}); } await p2.waitForTimeout(250); };
+   if (wrongFirst) await answer(q.a > 1 ? q.a - 1 : 2);
+   const fb0 = r.assist && !wrongFirst; await answer(q.a); const fbt = await p2.textContent('#fb'); await p2.waitForTimeout(1150);
+   for (let i = 0; i < 4 && await p2.evaluate(() => !document.getElementById('ov').hidden && !!document.querySelector('#box #tl, #box #okb')); i++) { await p2.evaluate(() => (document.querySelector('#box #tl') || document.querySelector('#box #okb')).click()); await p2.waitForTimeout(300); }
+   return {assist: r.assist, fbt, fb0};
+  };
+  const coins0 = (await p2.evaluate(() => MBDebug.state.ps[0].coins));
+  const seq = [true, false, true, false, false, false], got = [];
+  for (const w of seq) got.push(await doTask(w));
+  ok(got[1].assist && got[3].assist && !got[4].assist && !got[5].assist, 'helper is on right after a miss and off after a solo answer: ' + got.map(g => g.assist));
+  ok(/teamwork|did it|got it/i.test(got[1].fbt) && /own/.test(got[1].fbt) && /\+2 coins/.test(got[1].fbt), 'helped answer gets a cheer and coins: ' + got[1].fbt);
+  await p2.waitForTimeout(300);
+  const endTxt = await p2.textContent('#box'); ok(/Stage cleared/.test(endTxt), 'stage still cleared with helped answers');
+  const k = await p2.evaluate(() => JSON.parse(JSON.stringify(MBDebug.state.ps[0])));
+  const mine = k.log.slice(12);
+  ok(mine.filter(x => x.h).length === 2 && mine.filter(x => x.ok && !x.h).length === 2, 'two answers marked helped, two solo: ' + JSON.stringify(mine.map(x => [x.ok, x.h || 0])));
+  ok(k.adv['0-1'] === 2, 'stars: 2 for 4 of 6 right (helped answers count for stars)');
+  ok(k.level === 0, 'level NOT moved up: only 2 answers done alone (was ' + k.level + ')');
+  ok(k.coins > coins0, 'coins earned');
+  const si = await p2.evaluate(() => MBDebug.skillInfo(MBDebug.state.ps[0], 1));
+  ok(si.aided === 2 && si.n === 4 && si.acc === .5, 'skill status uses only the 4 solo-or-missed answers; 2 helped counted apart: ' + JSON.stringify({n: si.n, acc: si.acc, aided: si.aided}));
+  ok(k.tst <= 2 || k.streak <= 2, 'streak only grows from solo answers');
+  // Unassisted path: a clean stage still moves the level up as before.
+  await p2.evaluate(() => document.getElementById('m1').click()); await p2.waitForTimeout(300);
+  await p2.click('.node[data-w="0"][data-s="2"]', {force: true}); await p2.waitForTimeout(400);
+  for (let i = 0; i < 6 && await p2.evaluate(() => document.getElementById('ov').hidden); i++) { const r = await r2(); const q = r.q;
+   for (let j = 0; j < q.y; j++) await p2.click('#hgo', {force: true}); await p2.click('#mdone', {force: true}); await p2.waitForTimeout(1150);
+   for (let z = 0; z < 4 && await p2.evaluate(() => !document.getElementById('ov').hidden && !!document.querySelector('#box #tl, #box #okb')); z++) { await p2.evaluate(() => (document.querySelector('#box #tl') || document.querySelector('#box #okb')).click()); await p2.waitForTimeout(300); } }
+  const k3 = await p2.evaluate(() => JSON.parse(JSON.stringify(MBDebug.state.ps[0])));
+  ok(k3.adv['0-2'] === 3 && k3.level === 2 && !k3.log.slice(-6).some(x => x.h), 'solo stage: 3 stars, level moves up, nothing marked helped (level ' + k3.level + ')');
+  // Grown-ups table shows the helped count.
+  ok(await p2.evaluate(() => { const s = MBDebug.skillInfo(MBDebug.state.ps[0], 1); return s.aided; }) === 2, 'helped count kept after more play');
+  await c2.close();
+ }
  const disk = await pg.evaluate(k => JSON.parse(localStorage.getItem(k)).ps[0], KEY); ok(disk.coins === after.coins && JSON.stringify(disk.adv) === JSON.stringify(after.adv), 'progress saved to the iPad');
  ok(!errs.length, 'no page errors: ' + errs.join(' | '));
  console.log('errors', errs); await b.close();
