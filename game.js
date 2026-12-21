@@ -10,6 +10,7 @@ const RM = matchMedia('(prefers-reduced-motion: reduce)');
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
 const COIN = '<svg viewBox="0 0 24 24" class="coin"><circle cx="12" cy="12" r="10" fill="#ffc83d" stroke="#d99a00" stroke-width="2"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="#d99a00" stroke-width="2"/></svg>';
 const SPK = '<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9Z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
+const MUTE = '<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9Z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 const LOCK = '<svg viewBox="0 0 24 24" width="24" height="24"><rect x="5" y="10" width="14" height="11" rx="2" fill="currentColor"/><path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="2.5" fill="none"/></svg>';
 const starsHTML = (n, of = 3) => `<span class="stars" aria-label="${n} of ${of} stars">${Array.from({length: of}, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
 
@@ -362,10 +363,28 @@ function drawTop() {
  const p = P(); if (!p) return;
  $('coins').innerHTML = COIN + `<span>${p.coins}</span>`;
  $('who').innerHTML = `<svg class="head" viewBox="30 30 140 140">${A.char(Object.assign(look(p), {eq: Object.assign({}, p.eq, {back: null, hand: null})}))}</svg>${esc(p.name)}`;
- $('snd').textContent = S.mute ? 'Sound off' : 'Sound on'; drawTabs();
+ $('snd').innerHTML = (S.mute ? MUTE : SPK) + `<span class="sl">${S.mute ? 'Sound off' : 'Sound on'}</span>`; $('snd').setAttribute('aria-label', S.mute ? 'Sound off' : 'Sound on'); drawTabs(); drawBuddy();
  const d = dayInfo(p);
  $('chestb').innerHTML = d.n >= GOAL && !d.open && !(RUN && RUN.mode === 'trial') ? '<button class="pill chest" id="chestgo">Open your chest!</button>' : '';
 }
+
+/* Buddy card (wide screens): under the scene, the character "says" what's next, with level stars,
+   today's chest and trophies. On narrow screens it's hidden and the Math menu shows the same things. */
+const practiceStars = p => Math.min(5, Math.max(0, p.rec.filter(x => x === 2).length - p.rec.filter(x => x === 0).length));
+const nextLine = t => { const m = t.match(/^(Lesson|Check-up|Practice): (.+)$/); return !m ? `Up next: ${t}` : m[1] === 'Practice' ? `Ready to practice ${m[2]}?` : `Ready for a ${m[1].toLowerCase()} on ${m[2]}?`; };
+function drawBuddy() {
+ const p = P(), el = $('buddy'); if (!p || !el) return;
+ const d = dayInfo(p), top = p.level >= M.L.length - 1, w = TROPHIES.filter(t => p.tro[t.id]).length, nx = nextStep(p);
+ const say = RUN && MV === 'run' ? (RUN.mode === 'lesson' ? 'Take your time. You can tap Back any time.' : 'You can do it!') : nextLine(nx.title);
+ el.innerHTML = `<div class="bub"><b>Hi ${esc(p.name)}!</b> <span>${esc(say)}</span></div>
+ <div class="brow"><span class="tag">Level ${p.level + 1}</span><b>${esc(M.L[p.level].n)}</b></div>
+ ${top ? '' : `<div class="brow"><span class="mute">Stars to Level ${p.level + 2}</span>${starsHTML(practiceStars(p), 5)}</div>`}
+ <div class="bday"><span>\ud83c\udf81 Treasure chest</span><div class="bar"><span style="width:${Math.min(100, d.n / GOAL * 100)}%"></span></div><span class="mute">${Math.min(d.n, GOAL)} of ${GOAL}</span></div>
+ <div class="bmini"><span>\ud83c\udfc6 ${w} of ${TROPHIES.length} trophies</span><span>\u2b50 ${Object.values(p.adv).reduce((a, x) => a + x, 0)} map stars</span></div>`;
+}
+/* Screens slide in softly when they change (not on every question), and not at all with Reduce Motion. */
+let LASTV = '';
+function enter(key) { if (key === LASTV) return; LASTV = key; const v = $('view'); v.classList.remove('enter'); void v.offsetWidth; v.classList.add('enter'); }
 
 /* scene taps */
 $('scene').addEventListener('click', e => {
@@ -409,7 +428,10 @@ document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click',
 function render() {
  document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === TAB)); drawTabs();
  if (TAB === 'math') renderMath(); else if (TAB === 'closet') renderShop(true); else renderShop(false);
+ if (TAB !== 'math') enter(TAB); scrollHint(); drawBuddy();
 }
+/* Category rows that scroll sideways fade at the edge, so kids can tell there's more. */
+function scrollHint() { document.querySelectorAll('#view .cats').forEach(c => { const f = () => c.classList.toggle('more', c.scrollLeft + c.clientWidth < c.scrollWidth - 4); c.onscroll = f; f(); }); }
 
 /* ---------------- math: menu ---------------- */
 const ICONS = {
@@ -420,6 +442,7 @@ const ICONS = {
 };
 function renderMath() {
  const p = P(); if (!p) return;
+ enter('math:' + MV); drawBuddy();
  if (MV === 'run' && RUN) return renderRun();
  if (MV === 'lessons') return renderLessons();
  if (MV === 'trial') return renderTrialPick();
@@ -429,7 +452,7 @@ function renderMath() {
  const d = dayInfo(p), nx = nextStep(p), f = freshOf(p), top = p.level >= M.L.length - 1;
  $('view').innerHTML = `${f.length ? `<button class="newprize" data-findnew><span class="gi">\ud83c\udf81</span><span><b>You got ${f.length === 1 ? 'a new prize' : f.length + ' new prizes'}!</b><span>Tap to find ${f.length === 1 ? 'it' : 'them'}</span></span></button>` : ''}
  <div class="next"><div class="row"><span class="tag">Level ${p.level + 1}</span><b>${esc(M.L[p.level].n)}</b><button class="say" id="saynext" aria-label="Read it to me">${SPK}</button></div>
- ${top ? '' : `<div class="path"><span>Level ${p.level + 1}</span>${starsHTML(nx.got, 5)}<span>Level ${p.level + 2}</span></div>`}
+ ${top ? '' : `<div class="path dup"><span>Level ${p.level + 1}</span>${starsHTML(nx.got, 5)}<span>Level ${p.level + 2}</span></div>`}
  <button class="go-next" data-next>${nx.icon}<span class="gt"><span>Your next step</span><b>${esc(nx.title)}</b><span>${esc(nx.why)}</span></span><span class="gob">GO!</span></button></div>
  <div class="lbl">More ways to play</div>
  <div class="modes">
@@ -440,7 +463,7 @@ function renderMath() {
  </div>
  <button class="skillsb" data-mv="skills"><b>My skills</b><span>${(() => { const L = skillList(p), st = L.filter(s => s.st === 'star').length; return `${st} of ${L.length} super stars`; })()}</span></button>
  <button class="skillsb trob" data-mv="trophies"><b>Trophies</b><span>${(() => { const w = TROPHIES.filter(t => p.tro[t.id]).length, nx = TROPHIES.find(t => !p.tro[t.id]); return p.tro.uber ? 'Galaxy Champion!' : `${w} of ${TROPHIES.length} won${nx ? ` · Next: ${esc(nx.how.toLowerCase())}` : ''}`; })()}</span></button>
- <div class="daily"><div class="row"><b>Today's treasure chest</b><span class="mute" style="margin-left:auto">${Math.min(d.n, GOAL)} of ${GOAL} questions</span></div><div class="bar"><span style="width:${Math.min(100, d.n / GOAL * 100)}%"></span></div>${d.open ? '<span class="mute">Opened today. Come back tomorrow for a new one!</span>' : ''}</div>`;
+ <div class="daily dup"><div class="row"><b>Today's treasure chest</b><span class="mute" style="margin-left:auto">${Math.min(d.n, GOAL)} of ${GOAL} questions</span></div><div class="bar"><span style="width:${Math.min(100, d.n / GOAL * 100)}%"></span></div>${d.open ? '<span class="mute">Opened today. Come back tomorrow for a new one!</span>' : ''}</div>`;
  setTimeout(maybeTrophy, 400);
 }
 $('view').addEventListener('click', e => {
@@ -474,6 +497,7 @@ function startRun(cfg) {
  MV = 'run';
  if (RUN.mode === 'trial') { RUN.ends = performance.now() + 60000; TIMER = setInterval(trialTick, 200); }
  if (RUN.phase !== 'learn') nextQ(); else renderRun();
+ drawBuddy();
  if (p.auto && !S.mute && RUN.phase === 'learn') setTimeout(() => speak(lessonSpeech()), 300);
 }
 function stopRun() { clearInterval(TIMER); TIMER = 0; if (RUN) RUN.dead = true; RUN = null; try { speechSynthesis.cancel(); } catch (e) {} }
@@ -648,7 +672,7 @@ function mBasket(el, N, total, o) {
 /* Bunny on a number path 0-10: start on x, hop y forward (adding) or back (taking away). */
 function mHop(el, q, assist) {
  const back = q.t === 'sub', r = RUN; let pos = q.x, hops = 0;
- el.innerHTML = `<div class="path" id="path">${Array.from({length: 11}, (_, i) => `<span class="stone ${i === q.x ? 'start' : ''}" data-v="${i}"><b>${i}</b></span>`).join('')}<div class="bun" id="bun"><svg viewBox="-60 -112 120 116">${A.pet('bunny')}</svg></div></div><div class="count" id="hopn"></div><div class="mbtns"><button class="big alt" id="hundo">Undo</button><button class="big hopb" id="hgo">${back ? '\u25C0 Hop back' : 'Hop \u25B6'}</button><button class="big go" id="mdone">Here!</button></div>`;
+ el.innerHTML = `<div class="hpath" id="path">${Array.from({length: 11}, (_, i) => `<span class="stone ${i === q.x ? 'start' : ''}" data-v="${i}"><b>${i}</b></span>`).join('')}<div class="bun" id="bun"><svg viewBox="-60 -112 120 116">${A.pet('bunny')}</svg></div></div><div class="count" id="hopn"></div><div class="mbtns"><button class="big alt" id="hundo">Undo</button><button class="big hopb" id="hgo">${back ? '\u25C0 Hop back' : 'Hop \u25B6'}</button><button class="big go" id="mdone">Here!</button></div>`;
  const draw = () => {
   $('bun').style.left = ((pos + .5) / 11 * 100) + '%';
   el.querySelectorAll('.stone').forEach(s => { const v = +s.dataset.v, k = back ? q.x - v : v - q.x; s.classList.toggle('hopped', k > 0 && k <= hops); s.dataset.h = k > 0 && k <= hops ? k : ''; });
@@ -1022,7 +1046,7 @@ function renderSkills() {
 function renderLessons() {
  const p = P();
  $('view').innerHTML = `<div class="row"><button class="back" data-menu>Menu</button><b>Lessons</b></div><p class="mute">Each lesson shows how it works, then you try 5. Tap "Show me how" any time.</p>
- <div class="lessons">${M.L.slice(0, -1).map((l, i) => { const open = i <= p.level + 1 || p.lessons[i]; return `<button class="lcard ${open ? '' : 'lock'} ${i === p.level ? 'cur' : ''}" data-l="${i}" ${open ? '' : 'disabled'}><span class="mute">Lesson ${i + 1} · ${l.gr === 'K' ? 'Kindergarten' : l.gr + ' grade'}</span><b>${esc(l.n)}</b>${open ? starsHTML(p.lessons[i] || 0) : LOCK}</button>`; }).join('')}</div>`;
+ <div class="lessons">${M.L.slice(0, -1).map((l, i) => { const open = i <= p.level + 1 || p.lessons[i]; return `<button class="lcard ${open ? '' : 'lock'} ${i === p.level ? 'cur' : ''}" data-l="${i}" ${open ? '' : 'disabled'}><span class="lmeta"><span class="ln">${i + 1}</span><span class="gr">${l.gr === 'K' ? 'Kinder' : l.gr + ' grade'}</span>${i === p.level ? '<span class="here">You are here</span>' : ''}</span><b>${esc(l.n)}</b>${open ? starsHTML(p.lessons[i] || 0) : `<span class="lk">${LOCK}<span>Locked</span></span>`}</button>`; }).join('')}</div>`;
  $('view').querySelectorAll('[data-l]').forEach(b => b.onclick = () => startRun({mode: 'lesson', level: +b.dataset.l}));
 }
 /* ---------------- timed trial picker ---------------- */
@@ -1059,14 +1083,17 @@ function finishTrial() {
 const worldOpen = (p, w) => w === 0 || !!p.adv[(w - 1) + '-b'] || WORLDS[w].levels[0] <= p.level;
 const stageOpen = (p, w, s) => worldOpen(p, w) && (s === 0 || !!p.adv[w + '-' + (s - 1)] || WORLDS[w].levels[s] <= p.level);
 const bossOpen = (p, w) => worldOpen(p, w) && (WORLDS[w].levels.every((_, s) => p.adv[w + '-' + s]) || WORLDS[w].levels[WORLDS[w].levels.length - 1] < p.level);
+const WDECO = ['\ud83c\udf4e', '\ud83d\udc1a', '\u2744\ufe0f', '\u2728'];
 function renderMap() {
  const p = P();
  let nextFound = false;
  const head = `<svg class="me" viewBox="30 30 140 140">${A.char(Object.assign(look(p), {eq: Object.assign({}, p.eq, {back: null, hand: null})}))}</svg>`;
  $('view').innerHTML = `<div class="row"><button class="back" data-menu>Menu</button><b>Adventure</b></div>` + WORLDS.map((W, w) => {
-  const nodes = W.levels.map((lv, s) => { const open = stageOpen(p, w, s), st = p.adv[w + '-' + s] || 0, nx = open && !st && !nextFound; if (nx) nextFound = true; return `<button class="node ${open ? '' : 'lock'} ${nx ? 'next' : ''}" data-w="${w}" data-s="${s}" ${open ? '' : 'disabled'} aria-label="Stage ${s + 1}: ${esc(M.L[lv].n)}${stageMech(lv) ? ', ' + MECH_N[stageMech(lv)][0] : ''}">${nx ? head : ''}<span class="c" style="background:${W.c}">${open ? s + 1 : LOCK}</span>${stageMech(lv) ? `<span class="mk" aria-hidden="true">${MECH_N[stageMech(lv)][1]}</span>` : ''}${starsHTML(st)}</button>`; }).join('');
+  const hd = (right) => `<h3><span><span class="wd" aria-hidden="true">${WDECO[w]}</span>${esc(W.n)}</span><small>${right}</small></h3>`;
+  if (!worldOpen(p, w)) return `<div class="world locked" style="--wc:${W.c}">${hd('Locked')}<div class="wlock"><svg viewBox="-60 -112 120 116" aria-hidden="true">${A.pet(W.boss.pet)}</svg><div><b>${W.levels.length} stages and ${esc(W.boss.n)}</b><span>Opens when you beat ${esc(WORLDS[w - 1].boss.n)} or reach Level ${W.levels[0] + 1}.</span></div><span class="lk">${LOCK}</span></div></div>`;
+  const nodes = W.levels.map((lv, s) => { const open = stageOpen(p, w, s), st = p.adv[w + '-' + s] || 0, nx = open && !st && !nextFound, sm = stageMech(lv); if (nx) nextFound = true; return `<button class="node ${open ? '' : 'lock'} ${nx ? 'next' : ''}" data-w="${w}" data-s="${s}" ${open ? '' : 'disabled'} aria-label="Stage ${s + 1}: ${esc(M.L[lv].n)}${sm ? ', ' + MECH_N[sm][0] : ''}${open ? '' : ', locked'}">${nx ? head : ''}<span class="c">${s + 1}</span>${open ? '' : `<span class="lkb">${LOCK}</span>`}${sm ? `<span class="mk" aria-hidden="true">${MECH_N[sm][1]}</span>` : ''}${starsHTML(st)}</button>`; }).join('');
   const bo = bossOpen(p, w), bst = p.adv[w + '-b'], bnx = bo && !bst && !nextFound; if (bnx) nextFound = true;
-  return `<div class="world"><h3 style="background:${W.c}">${esc(W.n)} <small>${worldOpen(p, w) ? `${W.levels.filter((_, s) => p.adv[w + '-' + s]).length} of ${W.levels.length} stages` : 'Locked'}</small></h3><div class="nodes">${nodes}<button class="node bossn ${bo ? '' : 'lock'} ${bnx ? 'next' : ''}" data-w="${w}" data-s="b" ${bo ? '' : 'disabled'} aria-label="Boss: ${esc(W.boss.n)}">${bnx ? head : ''}<span class="c"><svg viewBox="-60 -112 120 116">${A.pet(W.boss.pet)}</svg></span><span style="font-size:13px">${bst ? 'Beaten!' : 'Boss'}</span></button></div></div>`;
+  return `<div class="world" style="--wc:${W.c}">${hd(`${W.levels.filter((_, s) => p.adv[w + '-' + s]).length} of ${W.levels.length} stages`)}<div class="nodes">${nodes}<button class="node bossn ${bo ? '' : 'lock'} ${bnx ? 'next' : ''}" data-w="${w}" data-s="b" ${bo ? '' : 'disabled'} aria-label="Boss: ${esc(W.boss.n)}${bo ? '' : ', locked'}">${bnx ? head : ''}<span class="c"><svg viewBox="-60 -112 120 116">${A.pet(W.boss.pet)}</svg></span><span class="bl">${bst ? 'Beaten!' : 'Boss'}</span></button></div></div>`;
  }).join('');
  $('view').querySelectorAll('[data-w]').forEach(b => b.onclick = () => advStart(+b.dataset.w, b.dataset.s === 'b' ? 'b' : +b.dataset.s));
 }
