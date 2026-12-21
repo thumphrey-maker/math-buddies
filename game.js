@@ -21,7 +21,7 @@ function newP(name, g, skin = 0, hair = 0, hc = 0, eye = 0) {
  const girl = g === 'girl';
  return {id: 'p' + Date.now() + R(100, 999), name, g, skin, hair, hc, eye, coins: 10, level: 0, rec: [], fast: 0, retry: [],
   eq: {top: girl ? 't-pink' : 't-blue', bottom: 'b-jeans', dress: girl ? 'd-sun' : null, shoes: 's-white', head: null, face: null, neck: null, back: null, hand: null, pet: null, bg: 'meadow', house: null},
-  deco: [], owned: FREE.slice(), total: 0, right: 0, streak: 0, best: 0, log: [], lessons: {}, trial: {}, adv: {}, mast: {}, known: {}, sst: {}, alerts: [], placed: 0, weak: {}, snooze: 0, taught: {}, ups: 0, tro: {}, troQ: [], cnt: {p: 0, l: 0, t: 0, a: 0}, fresh: [], tst: 0, tbest: 0, reps: {}, day: {d: '', n: 0, open: false}, auto: false};
+  deco: [], cheer: 'mix', owned: FREE.slice(), total: 0, right: 0, streak: 0, best: 0, log: [], lessons: {}, trial: {}, adv: {}, mast: {}, known: {}, sst: {}, alerts: [], placed: 0, weak: {}, snooze: 0, taught: {}, ups: 0, tro: {}, troQ: [], cnt: {p: 0, l: 0, t: 0, a: 0}, fresh: [], tst: 0, tbest: 0, reps: {}, day: {d: '', n: 0, open: false}, auto: false};
 }
 function fix(p) { const d = newP(p.name || 'Buddy', p.g || 'boy'); for (const k in d) if (p[k] === undefined) p[k] = d[k]; p.eq = Object.assign({}, d.eq, p.eq); FREE.forEach(k => p.owned.includes(k) || p.owned.push(k)); if (p.level >= M.L.length) p.level = M.L.length - 1; }
 /* ---------------- keeping progress safe ----------------
@@ -285,7 +285,9 @@ function tw(dur, f, done) { if (RM.matches) { f(1); if (done) done(); return; } 
 const ease = t => t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
 let acting = false;
 function setMood(m) { const ch = document.querySelector('#kid .ch'); if (ch) ch.setAttribute('data-m', m); }
+let LAST_ACT = null;
 function kidAct(name) {
+ LAST_ACT = name;
  const k = document.querySelector('#kid .act'); if (!k) return; if (acting) { if (name === 'hmm') setMood('hmm'); return; } acting = true;
  const aL = document.querySelector('#kid .armL'), aR = document.querySelector('#kid .armR');
  const arms = (l, r) => { if (aL) aL.setAttribute('transform', `rotate(${l.toFixed(1)} 73 167)`); if (aR) aR.setAttribute('transform', `rotate(${r.toFixed(1)} 127 167)`); };
@@ -340,8 +342,10 @@ function confetti() {
  if (RM.matches) return; const cs = ['#ff5a5f', '#ffc83d', '#2fb36b', '#1ea6e8', '#7b61ff'];
  for (let i = 0; i < 60; i++) { const d = document.createElement('div'); d.className = 'conf'; d.style.left = Math.random() * 100 + 'vw'; d.style.background = pick(cs); d.style.animationDelay = Math.random() * .6 + 's'; document.body.appendChild(d); setTimeout(() => d.remove(), 3000); }
 }
+const CHEERS = [['mix', 'Surprise me', '\ud83c\udfb2'], ['jump', 'Jump', '\u2b06\ufe0f'], ['twirl', 'Twirl', '\ud83c\udf00'], ['dance', 'Dance', '\ud83d\udc83'], ['flip', 'Flip', '\ud83e\udd38']];
 function celebrate(big) {
- kidAct(pick(big ? ['flip', 'dance', 'twirl'] : ['jump', 'jump', 'twirl', 'dance', 'wave', 'flip']));
+ const c = (P() || {}).cheer;
+ kidAct(c && c !== 'mix' && CHEERS.some(x => x[0] === c) ? c : pick(big ? ['flip', 'dance', 'twirl'] : ['jump', 'jump', 'twirl', 'dance', 'wave', 'flip']));
  fx(big ? 'star' : pick(['star', 'heart']), 158, 120, big ? 10 : 5);
  if (big && document.querySelector('#pet')) setTimeout(() => { petAct('hop'); fx('heart', 262, 220, 4); }, 300);
 }
@@ -376,7 +380,7 @@ function drawBuddy() {
  const p = P(), el = $('buddy'); if (!p || !el) return;
  const d = dayInfo(p), top = p.level >= M.L.length - 1, w = TROPHIES.filter(t => p.tro[t.id]).length, nx = nextStep(p);
  const say = RUN && MV === 'run' ? (RUN.mode === 'lesson' ? 'Take your time. You can tap Back any time.' : 'You can do it!') : nextLine(nx.title);
- el.innerHTML = `<div class="bub"><b>Hi ${esc(p.name)}!</b> <span>${esc(say)}</span></div>
+ el.innerHTML = `<div class="bubw"><svg class="bface" viewBox="40 40 120 120" aria-hidden="true">${A.char(Object.assign(look(p), {eq: Object.assign({}, p.eq, {back: null, hand: null})}), 'happy')}</svg><div class="bub"><b>Hi ${esc(p.name)}!</b> <span>${esc(say)}</span></div></div>
  <div class="brow"><span class="tag">Level ${p.level + 1}</span><b>${esc(M.L[p.level].n)}</b></div>
  ${top ? '' : `<div class="brow"><span class="mute">Stars to Level ${p.level + 2}</span>${starsHTML(practiceStars(p), 5)}</div>`}
  <div class="bday"><span>\ud83c\udf81 Treasure chest</span><div class="bar"><span style="width:${Math.min(100, d.n / GOAL * 100)}%"></span></div><span class="mute">${Math.min(d.n, GOAL)} of ${GOAL}</span></div>
@@ -453,7 +457,7 @@ function renderMath() {
  $('view').innerHTML = `${f.length ? `<button class="newprize" data-findnew><span class="gi">\ud83c\udf81</span><span><b>You got ${f.length === 1 ? 'a new prize' : f.length + ' new prizes'}!</b><span>Tap to find ${f.length === 1 ? 'it' : 'them'}</span></span></button>` : ''}
  <div class="next"><div class="row"><span class="tag">Level ${p.level + 1}</span><b>${esc(M.L[p.level].n)}</b><button class="say" id="saynext" aria-label="Read it to me">${SPK}</button></div>
  ${top ? '' : `<div class="path dup"><span>Level ${p.level + 1}</span>${starsHTML(nx.got, 5)}<span>Level ${p.level + 2}</span></div>`}
- <button class="go-next" data-next>${nx.icon}<span class="gt"><span>Your next step</span><b>${esc(nx.title)}</b><span>${esc(nx.why)}</span></span><span class="gob">GO!</span></button></div>
+ <button class="go-next" data-next><span class="play" aria-hidden="true"></span><span class="gt"><span>Your next step</span><b>${esc(nx.title)}</b><span>${esc(nx.why)}</span></span><span class="gic" aria-hidden="true">${nx.icon}</span></button></div>
  <div class="lbl">More ways to play</div>
  <div class="modes">
   <button class="mode m-adv" data-mv="adv">${ICONS.adv}<b>Adventure</b><span>Beat stages and boss battles</span></button>
@@ -563,7 +567,7 @@ function drawAct(a, el, done) {
   return;
  }
  if (a.k === 'tapcount') {
-  el.innerHTML = tapApples(a.n) + '<div class="count" id="acnt">Tap an apple!</div>';
+  el.innerHTML = tapApples(a.n) + '<div class="count" id="acnt">Tap an apple!</div>'; setTimeout(() => cue(el.querySelector('.apl'), 'lesson'), 0);
   let fin = false;
   wireTap(el, {count: n => { $('acnt').textContent = String(n); if (n === a.n && !fin) { fin = true; setTimeout(() => { $('acnt').innerHTML = `<b>${a.n}!</b> You counted every apple, one time each.`; sfx.ok(); done(); }, 450); } }, dup: () => { $('acnt').textContent = 'You already counted that one!'; }});
   return;
@@ -733,6 +737,15 @@ function mcheck(v, btn) {
  submit(v, btn);
  if (RUN === r && !r.lock && !r.hint && r.attempt === 2 && !r.assist) { r.assist = true; if (r.massist) r.massist(); }
 }
+const CUES = {};
+function cue(el, kind) {
+ if (!el || (CUES[kind] = (CUES[kind] || 0) + 1) > 3) return;
+ const h = document.createElement('span'); h.className = 'cue'; h.setAttribute('aria-hidden', 'true'); h.textContent = '\ud83d\udc46';
+ el.style.position = el.style.position || (getComputedStyle(el).position === 'static' ? 'relative' : ''); el.appendChild(h);
+ const box = el.closest('.mech, .act, .vis, .hintbox') || document;
+ const off = () => { h.remove(); box.removeEventListener('pointerdown', off, true); box.removeEventListener('click', off, true); };
+ box.addEventListener('pointerdown', off, true); box.addEventListener('click', off, true);
+}
 function renderMech() {
  const r = RUN, q = r.q, k = r.mech, pl = M.pl;
  const t = {
@@ -748,6 +761,7 @@ function renderMech() {
  const el = $('mech');
  const ctl = k === 'basket' ? mBasket(el, q.a, q.a <= 5 ? 8 : 12, {assist: r.assist, check: v => mcheck(v)}) : k === 'hop' ? mHop(el, q, r.assist) : k === 'feed' ? mFeed(el, q, r.assist) : mBuild(el, q, r.assist);
  r.massist = ctl.assist;
+ cue(el.querySelector(k === 'hop' ? '#hgo' : k === 'build' ? '[data-b="t+"]' : '.apl'), k);
  const sm = $('showme'); if (sm) sm.onclick = () => { r.helped = true; r.hint = true; r.hintOnly = true; renderRun(); };
 }
 function runHeader() {
@@ -808,7 +822,7 @@ function renderRun() {
  ${lvk === 'c' ? `<div class="choices" id="ch">${r.choices.map(v => `<button data-v="${v}">${v}</button>`).join('')}</div>` : `<div class="ans" id="buf">${r.buf || '?'}</div><div class="pad" id="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-k="${n}">${n}</button>`).join('')}<button data-k="del" aria-label="Delete">Del</button><button data-k="0">0</button><button data-k="go" class="go">Go</button></div>`}
  <div class="fb" id="fb" aria-live="polite"></div>${r.mode === 'lesson' ? '<button class="helpb" id="showme">Show me how</button>' : ''}`;
  if (innerWidth < 700) { const qq = $('qq'); if (qq && qq.scrollIntoView) qq.scrollIntoView({block: 'start', behavior: 'smooth'}); }
- if (tv) wireTap($('view'));
+ if (tv) { wireTap($('view')); cue($('view').querySelector('.apples[data-tap] .apl:not(.x)'), 'tap'); }
  const ch = $('ch'); if (ch) ch.onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled) submit(+b.dataset.v, b); };
  const pad = $('pad'); if (pad) pad.onclick = e => { const b = e.target.closest('button'); if (b) padKey(b.dataset.k); };
  const sm = $('showme'); if (sm) sm.onclick = () => { r.helped = true; r.hint = true; r.hintOnly = true; renderRun(); };
@@ -1083,19 +1097,51 @@ function finishTrial() {
 const worldOpen = (p, w) => w === 0 || !!p.adv[(w - 1) + '-b'] || WORLDS[w].levels[0] <= p.level;
 const stageOpen = (p, w, s) => worldOpen(p, w) && (s === 0 || !!p.adv[w + '-' + (s - 1)] || WORLDS[w].levels[s] <= p.level);
 const bossOpen = (p, w) => worldOpen(p, w) && (WORLDS[w].levels.every((_, s) => p.adv[w + '-' + s]) || WORLDS[w].levels[WORLDS[w].levels.length - 1] < p.level);
+/* Each open world is a winding trail through a small, original landmark scene. One "Continue" button
+   up top starts the next stage, and the next stage on the trail has the kid's head and a tap ripple.
+   Two layouts: two rows on wide panels, three on narrow ones (CSS picks with a container query). */
 const WDECO = ['\ud83c\udf4e', '\ud83d\udc1a', '\u2744\ufe0f', '\u2728'];
+const TRAIL = {wide: [[11, 30], [36, 30], [61, 30], [87, 30], [79, 74], [53, 74], [22, 72]], narrow: [[17, 16], [50, 16], [83, 16], [83, 49], [50, 49], [17, 49], [50, 83]]};
+const tree = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-2" y="0" width="4" height="12" rx="1" fill="#8a5a2b"/><circle r="10" cy="-4" fill="#4fae3e"/><circle r="7" cx="-6" cy="-1" fill="#5cbf48"/><circle r="2" cx="-4" cy="-6" fill="#e8413c"/><circle r="2" cx="4" cy="-2" fill="#e8413c"/><circle r="2" cx="1" cy="-10" fill="#e8413c"/></g>`;
+const palm = (x, y) => `<g transform="translate(${x} ${y})"><path d="M0 0 Q3 -12 1 -24" stroke="#9a6a3a" stroke-width="3" fill="none"/><path d="M1 -24 q-12 -4 -18 4 M1 -24 q12 -4 18 4 M1 -24 q-6 -10 -16 -10 M1 -24 q6 -10 16 -10" stroke="#3fa34d" stroke-width="3.5" fill="none" stroke-linecap="round"/></g>`;
+const pine = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 -16 L8 0 H-8Z M0 -24 L6 -10 H-6Z" fill="#2f7d5b"/><path d="M0 -24 L3 -17 H-3Z" fill="#fff"/><rect x="-1.5" y="0" width="3" height="4" fill="#6b4a2b"/></g>`;
+const SCENE = [
+ /* Apple Meadow: rolling hills, apple trees, a little bear cave at the end */
+ `<rect width="200" height="100" fill="#e7f6d9"/><path d="M0 70 Q50 55 100 68 T200 62 V100 H0Z" fill="#cdebb6"/><path d="M0 88 Q60 76 120 86 T200 84 V100 H0Z" fill="#bde3a1"/>${tree(8, 52, .9)}${tree(70, 46, .8)}${tree(190, 50)}${tree(130, 92, .7)}<path d="M4 98 a14 12 0 0 1 28 0Z" fill="#8a6a4a"/><path d="M11 98 a7 7 0 0 1 14 0Z" fill="#3b2a1a"/>`,
+ /* Sunny Beach: sea and sand, palms, a dock */
+ `<rect width="200" height="100" fill="#f7e7b9"/><path d="M0 0 H200 V40 Q150 48 100 40 T0 42Z" fill="#9fd8f5"/><path d="M0 34 Q25 30 50 34 T100 34 T150 34 T200 34" stroke="#fff" stroke-width="1.5" fill="none" opacity=".8"/>${palm(10, 60)}${palm(188, 58)}${palm(118, 96)}<rect x="160" y="84" width="34" height="4" fill="#a8743f"/><rect x="164" y="88" width="3" height="8" fill="#8a5a2b"/><rect x="186" y="88" width="3" height="8" fill="#8a5a2b"/>`,
+ /* Snowy Peaks: mountains and pines */
+ `<rect width="200" height="100" fill="#eaf3fb"/><path d="M0 60 L30 24 L52 50 L80 14 L112 52 L140 26 L170 54 L200 30 V100 H0Z" fill="#cfe0f1"/><path d="M30 24 L36 32 L24 32Z M80 14 L88 24 L72 24Z M140 26 L146 34 L134 34Z" fill="#fff"/>${pine(8, 66)}${pine(192, 64, 1.2)}${pine(124, 98, .9)}${pine(40, 98, .8)}`,
+ /* Star Space: night sky, planets, stars */
+ `<rect width="200" height="100" fill="#2b2160"/>${Array.from({length: 40}, (_, i) => `<circle cx="${(i * 47) % 200}" cy="${(i * 29) % 100}" r="${i % 3 ? .6 : 1.1}" fill="#fff" opacity=".8"/>`).join('')}<circle cx="182" cy="18" r="10" fill="#f6b24a"/><ellipse cx="182" cy="18" rx="16" ry="3.5" fill="none" stroke="#ffd98a" stroke-width="1.5"/><circle cx="14" cy="90" r="7" fill="#7ad0c8"/>`
+];
+function nextStage(p) {
+ for (let w = 0; w < WORLDS.length; w++) {
+  if (!worldOpen(p, w)) continue;
+  for (let s = 0; s < WORLDS[w].levels.length; s++) if (stageOpen(p, w, s) && !p.adv[w + '-' + s]) return {w, s};
+  if (bossOpen(p, w) && !p.adv[w + '-b']) return {w, s: 'b'};
+ }
+ return null;
+}
 function renderMap() {
- const p = P();
- let nextFound = false;
- const head = `<svg class="me" viewBox="30 30 140 140">${A.char(Object.assign(look(p), {eq: Object.assign({}, p.eq, {back: null, hand: null})}))}</svg>`;
- $('view').innerHTML = `<div class="row"><button class="back" data-menu>Menu</button><b>Adventure</b></div>` + WORLDS.map((W, w) => {
-  const hd = (right) => `<h3><span><span class="wd" aria-hidden="true">${WDECO[w]}</span>${esc(W.n)}</span><small>${right}</small></h3>`;
+ const p = P(), nx = nextStage(p);
+ const head = `<svg class="me" viewBox="30 30 140 140" aria-hidden="true">${A.char(Object.assign(look(p), {eq: Object.assign({}, p.eq, {back: null, hand: null})}))}</svg>`;
+ const nxName = nx && (nx.s === 'b' ? `${WORLDS[nx.w].boss.n}` : `${WORLDS[nx.w].n}, stage ${nx.s + 1}${stageMech(WORLDS[nx.w].levels[nx.s]) ? ': ' + MECH_N[stageMech(WORLDS[nx.w].levels[nx.s])][0] : ''}`);
+ const hero = nx ? `<button class="hero" id="advgo"><span class="play" aria-hidden="true"></span><span class="ht"><span>${nx.s === 'b' ? 'Boss battle!' : 'Continue your adventure'}</span><b>${esc(nxName)}</b></span></button>`
+  : '<div class="hero done"><span class="ht"><b>You cleared every stage!</b><span>Play any stage again to win more stars.</span></span></div>';
+ $('view').innerHTML = `<div class="row"><button class="back" data-menu>Menu</button><b>Adventure</b></div>${hero}` + WORLDS.map((W, w) => {
+  const hd = right => `<h3><span><span class="wd" aria-hidden="true">${WDECO[w]}</span>${esc(W.n)}</span><small>${right}</small></h3>`;
   if (!worldOpen(p, w)) return `<div class="world locked" style="--wc:${W.c}">${hd('Locked')}<div class="wlock"><svg viewBox="-60 -112 120 116" aria-hidden="true">${A.pet(W.boss.pet)}</svg><div><b>${W.levels.length} stages and ${esc(W.boss.n)}</b><span>Opens when you beat ${esc(WORLDS[w - 1].boss.n)} or reach Level ${W.levels[0] + 1}.</span></div><span class="lk">${LOCK}</span></div></div>`;
-  const nodes = W.levels.map((lv, s) => { const open = stageOpen(p, w, s), st = p.adv[w + '-' + s] || 0, nx = open && !st && !nextFound, sm = stageMech(lv); if (nx) nextFound = true; return `<button class="node ${open ? '' : 'lock'} ${nx ? 'next' : ''}" data-w="${w}" data-s="${s}" ${open ? '' : 'disabled'} aria-label="Stage ${s + 1}: ${esc(M.L[lv].n)}${sm ? ', ' + MECH_N[sm][0] : ''}${open ? '' : ', locked'}">${nx ? head : ''}<span class="c">${s + 1}</span>${open ? '' : `<span class="lkb">${LOCK}</span>`}${sm ? `<span class="mk" aria-hidden="true">${MECH_N[sm][1]}</span>` : ''}${starsHTML(st)}</button>`; }).join('');
-  const bo = bossOpen(p, w), bst = p.adv[w + '-b'], bnx = bo && !bst && !nextFound; if (bnx) nextFound = true;
-  return `<div class="world" style="--wc:${W.c}">${hd(`${W.levels.filter((_, s) => p.adv[w + '-' + s]).length} of ${W.levels.length} stages`)}<div class="nodes">${nodes}<button class="node bossn ${bo ? '' : 'lock'} ${bnx ? 'next' : ''}" data-w="${w}" data-s="b" ${bo ? '' : 'disabled'} aria-label="Boss: ${esc(W.boss.n)}${bo ? '' : ', locked'}">${bnx ? head : ''}<span class="c"><svg viewBox="-60 -112 120 116">${A.pet(W.boss.pet)}</svg></span><span class="bl">${bst ? 'Beaten!' : 'Boss'}</span></button></div></div>`;
+  const pos = i => `--x1:${TRAIL.wide[i][0]}%;--y1:${TRAIL.wide[i][1]}%;--x2:${TRAIL.narrow[i][0]}%;--y2:${TRAIL.narrow[i][1]}%`;
+  const done = W.levels.map((_, s) => !!p.adv[w + '-' + s]); let reach = 0; while (reach < done.length && done[reach]) reach++; // cleared stages in a row from the start
+  const line = (pts, cls) => `<svg class="tline ${cls}" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts.map(q => q.join(',')).join(' ')}" class="todo" vector-effect="non-scaling-stroke"/>${reach ? `<polyline points="${pts.slice(0, reach + 1).map(q => q.join(',')).join(' ')}" class="did" vector-effect="non-scaling-stroke"/>` : ''}</svg>`;
+  const nodes = W.levels.map((lv, s) => { const open = stageOpen(p, w, s), st = p.adv[w + '-' + s] || 0, isNx = nx && nx.w === w && nx.s === s, sm = stageMech(lv);
+   return `<button class="node ${open ? '' : 'lock'} ${isNx ? 'nxt' : ''}" style="${pos(s)}" data-w="${w}" data-s="${s}" ${open ? '' : 'disabled'} aria-label="Stage ${s + 1}: ${esc(M.L[lv].n)}${sm ? ', ' + MECH_N[sm][0] : ''}${open ? '' : ', locked'}${isNx ? ', next' : ''}">${isNx ? head : ''}<span class="c">${s + 1}</span>${open ? '' : `<span class="lkb">${LOCK}</span>`}${sm ? `<span class="mk" aria-hidden="true">${MECH_N[sm][1]}</span>` : ''}${starsHTML(st)}</button>`; }).join('');
+  const bo = bossOpen(p, w), bst = p.adv[w + '-b'], bNx = nx && nx.w === w && nx.s === 'b';
+  return `<div class="world" style="--wc:${W.c}">${hd(`${done.filter(Boolean).length} of ${W.levels.length} stages`)}<div class="trail">${SCENE[w] ? `<svg class="tscene" viewBox="0 0 200 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${SCENE[w]}</svg>` : ''}${line(TRAIL.wide, 'lw')}${line(TRAIL.narrow, 'ln')}${nodes}<button class="node bossn ${bo ? '' : 'lock'} ${bNx ? 'nxt' : ''}" style="${pos(6)}" data-w="${w}" data-s="b" ${bo ? '' : 'disabled'} aria-label="Boss: ${esc(W.boss.n)}${bo ? '' : ', locked'}${bNx ? ', next' : ''}">${bNx ? head : ''}<span class="c"><svg viewBox="-60 -112 120 116">${A.pet(W.boss.pet)}</svg></span><span class="bl">${bst ? 'Beaten!' : 'Boss'}</span></button></div></div>`;
  }).join('');
  $('view').querySelectorAll('[data-w]').forEach(b => b.onclick = () => advStart(+b.dataset.w, b.dataset.s === 'b' ? 'b' : +b.dataset.s));
+ if ($('advgo')) $('advgo').onclick = () => advStart(nx.w, nx.s);
 }
 function advStart(w, s) {
  const W = WORLDS[w], p = P();
@@ -1119,7 +1165,7 @@ function renderShop(closet) {
  let h = `<div class="cats" role="group" aria-label="Sections">${cats.map(([k, n]) => { const nn = freshOf(p).filter(x => A.IT[x].s === k).length; return `<button class="chip" data-c="${k}" aria-pressed="${k === cur}"${nn ? ` data-n="${nn}"` : ''}><span class="ci">${CAT_ICON[k] || ''}</span>${n}</button>`; }).join('')}</div>`;
  if (PREV && PREV.earn) h += `<div class="tryon"><span>Trying on: ${esc(PREV.n)}</span><span>Trophy prize! ${esc(earnHow(PREV))} to win it.</span><button id="nobuy">Okay</button></div>`;
  else if (PREV) { const need = PREV.p - p.coins; h += `<div class="tryon"><span>Trying on: ${esc(PREV.n)}</span>${need <= 0 ? `<button class="buy" id="buy">Buy for ${PREV.p} coins</button>` : `<span>You need ${need} more coins. Play some math!</span>`}<button id="nobuy">${need <= 0 ? 'Not now' : 'Okay'}</button></div>`; }
- if (cur === 'look') h += `<div class="lbl">My name</div><div class="row namer"><input type="text" id="rn" maxlength="14" autocomplete="off" value="${esc(p.name)}" aria-label="My name"><button class="chip" id="rnok">Save name</button></div>` + lookEditor(p, false);
+ if (cur === 'look') h += `<div class="lbl">My name</div><div class="row namer"><input type="text" id="rn" maxlength="14" autocomplete="off" value="${esc(p.name)}" aria-label="My name"><button class="chip" id="rnok">Save name</button></div>` + `<div class="lbl">My victory dance</div><div class="cheers">${CHEERS.map(([k, n, e]) => `<button class="chip" data-cheer="${k}" aria-pressed="${(p.cheer || 'mix') === k}"><span class="ci" aria-hidden="true">${e}</span>${n}</button>`).join('')}</div>` + lookEditor(p, false);
  else {
   const L = look(p);
   h += `<div class="grid">${A.I.filter(i => i.s === cur).map(it => { const own = p.owned.includes(it.key), on = isOn(p, it), poor = !own && p.coins < it.p, lockd = !own && it.earn, nw = own && p.fresh.includes(it.key); return `<button class="item ${on ? 'on' : ''} ${poor ? 'poor' : ''} ${lockd ? 'earn' : ''} ${nw ? 'new' : ''}" data-k="${it.key}">${nw ? '<span class="newtag">NEW!</span>' : ''}${A.icon(it, L)}<span class="nm">${esc(it.n)}</span><span class="pr">${on ? (/top|bottom|dress|shoes|head|face|neck|back|hand/.test(it.s) ? 'Wearing' : it.s === 'pet' ? 'With you' : 'In use') : own ? 'Yours' : lockd ? `${LOCK} Trophy` : COIN + it.p}</span></button>`; }).join('')}</div>`;
@@ -1132,6 +1178,7 @@ function renderShop(closet) {
 $('view').addEventListener('click', e => {
  if (TAB === 'math') return;
  const p = P(), b = e.target.closest('button'); if (!b) return;
+ if (b.dataset.cheer) { p.cheer = b.dataset.cheer; save(); render(); kidAct(p.cheer === 'mix' ? pick(['jump', 'twirl', 'dance', 'flip']) : p.cheer); fx('star', 158, 120, 5); return; }
  if (b.dataset.c) { if (TAB === 'closet') CAT = b.dataset.c; else HCAT = b.dataset.c; PREV = null; drawScene(); return render(); }
  if (b.id === 'buy' && PREV && !PREV.earn) { if (p.coins >= PREV.p) { p.coins -= PREV.p; p.owned.push(PREV.key); const st = applyItem({eq: p.eq, deco: p.deco}, PREV); p.eq = st.eq; p.deco = st.deco; PREV = null; save(); sfx.coin(); confetti(); drawTop(); drawScene(); render(); setTimeout(() => { kidAct('dance'); kidSay('I love it!'); fx('star', 158, 120, 8); }, 60); } return; }
  if (b.id === 'nobuy') { PREV = null; drawScene(); return render(); }
@@ -1336,7 +1383,7 @@ function start() {
  drawTop(); drawBadge(); drawScene(); render();
  const p0 = P(); if (p0 && checkDue(p0) && !(p0.snooze > Date.now())) setTimeout(() => { if ($('ov').hidden && !RUN) placeIntro(); }, 700);
 }
-window.MBDebug = {get run() { return RUN; }, get state() { return S; }, TROPHIES, UBER, checkTrophies, skillInfo};
+window.MBDebug = {get run() { return RUN; }, get state() { return S; }, get lastAct() { return LAST_ACT; }, celebrate, TROPHIES, UBER, checkTrophies, skillInfo};
 start();
 if ('serviceWorker' in navigator && location.protocol === 'https:' && window.top === window) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
