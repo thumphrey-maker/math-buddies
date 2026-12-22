@@ -619,8 +619,8 @@ function drawAct(a, el, done) {
    Trial stay quick-answer, for speed. Every task still ends in submit(value), so coins, second tries,
    hints and skill tracking work the same. After a miss, the next task (and the second try) turns on
    a helper: numbers on the basket, a hop counter, the number built so far. */
-const MECH = {0: ['tap', 'basket'], 1: ['tap', 'basket'], 2: ['hop'], 3: ['feed'], 4: ['hop'], 5: ['hop'], 6: ['tray'], 7: ['twins'], 8: ['crab'], 9: ['crab'], 10: ['tray'], 11: ['build']};
-const MECH_N = {basket: ['Apple Basket', '\u{1F9FA}'], hop: ['Bunny Hop', '\u{1F430}'], feed: ['Hungry Birds', '\u{1F426}'], build: ['Pack the Boat', '\u26F5'], tray: ['Shell Tray', '\u{1F41A}'], twins: ['Twin Pools', '\u2B50'], crab: ['Crab Walk', '\u{1F980}']};
+const MECH = {0: ['tap', 'basket'], 1: ['tap', 'basket'], 2: ['hop'], 3: ['feed'], 4: ['hop'], 5: ['hop'], 6: ['tray'], 7: ['twins'], 8: ['crab'], 9: ['crab'], 10: ['tray'], 11: ['build'], 12: ['chart'], 13: ['chart'], 14: ['slide'], 15: ['fort'], 16: ['fort'], 17: ['fort']};
+const MECH_N = {basket: ['Apple Basket', '\u{1F9FA}'], hop: ['Bunny Hop', '\u{1F430}'], feed: ['Hungry Birds', '\u{1F426}'], build: ['Pack the Boat', '\u26F5'], tray: ['Shell Tray', '\u{1F41A}'], twins: ['Twin Pools', '\u2B50'], crab: ['Crab Walk', '\u{1F980}'], chart: ['Penguin Jumps', '\u{1F427}'], slide: ['Sled Ride', '\u{1F6F7}'], fort: ['Ice Fort', '\u{1F9CA}']};
 const stageMech = lv => (MECH[lv] || []).filter(k => MECH_N[k]).pop();
 function mechFor(r, q) {
  if (!(r.mode === 'adv' || r.mode === 'lesson') || q.again || q.review) return null;
@@ -674,12 +674,13 @@ function mBasket(el, N, total, o) {
  return {assist: () => { o.assist = true; $('bsk').classList.add('assist'); draw(); }};
 }
 /* Bunny on a number path 0-10: start on x, hop y forward (adding) or back (taking away). */
-function mHop(el, q, assist, crab) {
+function mHop(el, q, assist, skin) {
+ const crab = skin === 'crab', sled = skin === 'sled';
  const back = q.t === 'sub', r = RUN; let pos = q.x, hops = 0;
  // The path always shows 11 stones. Past 10 it shows the stretch the question needs, so numbers stay big.
- const lo = Math.max(q.x, q.a) <= 10 ? 0 : Math.min(10, Math.max(0, Math.min(q.x, q.a) - Math.floor((10 - q.y) / 2)));
- const hw = crab ? ['step', 'steps'] : ['hop', 'hops'];
- el.innerHTML = `<div class="hpath${crab ? ' sand' : ''}" id="path">${Array.from({length: 11}, (_, i) => `<span class="stone ${lo + i === q.x ? 'start' : ''}" data-v="${lo + i}"><b>${lo + i}</b></span>`).join('')}<div class="bun${crab ? ' crab' : ''}" id="bun">${crab ? CRAB : `<svg viewBox="-60 -112 120 116">${A.pet('bunny')}</svg>`}</div></div><div class="count" id="hopn"></div><div class="mbtns"><button class="big alt" id="hundo">Undo</button><button class="big hopb" id="hgo">${crab ? (back ? '\u25C0 Step back' : 'Step \u25B6') : back ? '\u25C0 Hop back' : 'Hop \u25B6'}</button><button class="big go" id="mdone">Here!</button></div>`;
+ const lo = Math.max(q.x, q.a) <= 10 ? 0 : Math.min(Math.max(q.x, q.a) <= 20 ? 10 : 89, Math.max(0, Math.min(q.x, q.a) - Math.floor((10 - q.y) / 2)));
+ const hw = crab ? ['step', 'steps'] : sled ? ['slide', 'slides'] : ['hop', 'hops'];
+ el.innerHTML = `<div class="hpath${crab ? ' sand' : sled ? ' ice' : ''}" id="path">${Array.from({length: 11}, (_, i) => `<span class="stone ${lo + i === q.x ? 'start' : ''}" data-v="${lo + i}"><b>${lo + i}</b></span>`).join('')}<div class="bun${crab ? ' crab' : sled ? ' sled' : ''}" id="bun">${crab ? CRAB : sled ? SLED() : `<svg viewBox="-60 -112 120 116">${A.pet('bunny')}</svg>`}</div></div><div class="count" id="hopn"></div><div class="mbtns"><button class="big alt" id="hundo">Undo</button><button class="big hopb" id="hgo">${crab ? (back ? '\u25C0 Step back' : 'Step \u25B6') : sled ? 'Slide \u25B6' : back ? '\u25C0 Hop back' : 'Hop \u25B6'}</button><button class="big go" id="mdone">Here!</button></div>`;
  const draw = () => {
   $('bun').style.left = ((pos - lo + .5) / 11 * 100) + '%';
   el.querySelectorAll('.stone').forEach(s => { const v = +s.dataset.v, k = back ? q.x - v : v - q.x; s.classList.toggle('hopped', k > 0 && k <= hops); s.dataset.h = k > 0 && k <= hops ? k : ''; });
@@ -791,6 +792,89 @@ function mTwins(el, q, assist) {
  draw();
  return {assist: () => { assist = true; draw(); }};
 }
+/* ---------------- Snowy Peaks hands-on games ---------------- */
+const PENG = () => `<svg viewBox="-60 -112 120 116" aria-hidden="true">${A.pet('penguin')}</svg>`;
+const SLED = () => `<svg viewBox="-70 -112 140 136" aria-hidden="true">${A.pet('penguin')}<g><rect x="-58" y="0" width="116" height="12" rx="6" fill="#d8402b"/><path d="M-62 22 H52 Q66 22 66 8" stroke="#5b6b7f" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M-40 12 V22 M36 12 V22" stroke="#5b6b7f" stroke-width="5"/></g></svg>`;
+/* Penguin jumps on a 0-99 chart. Skip counting: jump by 2, 5 or 10 from the last number.
+   Tens: each jump is one row down (10 more) or up (10 less). */
+function mChart(el, q, assist) {
+ const r = RUN, skip = q.t === 'skip', step = skip ? q.s : q.t === 'sub' ? -10 : 10;
+ const start = skip ? q.seq[q.seq.length - 1] : q.x, need = skip ? 1 : q.y / 10;
+ const vals = skip ? [...q.seq, q.a] : [q.x, q.a];
+ const lo = Math.floor(Math.min(...vals) / 10), hi = Math.floor(Math.max(...vals) / 10);
+ const r0 = Math.max(0, lo - (step < 0 ? 1 : 0)), r1 = Math.min(9, hi + (step > 0 ? 1 : 0));
+ let pos = start, jumps = 0;
+ const label = skip ? `Jump +${q.s}` : step > 0 ? '10 more \u25BC' : '10 less \u25B2';
+ el.innerHTML = `<div class="hchart" id="chart"></div><div class="count" id="ccnt"></div><div class="mbtns"><button class="big alt" id="cundo">Undo</button><button class="big hopb" id="cgo">${label}</button><button class="big go" id="mdone">Here!</button></div>`;
+ const draw = () => {
+  const trail = []; for (let j = 1; j <= jumps; j++) trail.push(start + j * step);
+  let h = '';
+  for (let row = r0; row <= r1; row++) {
+   h += '<div class="hrow">';
+   for (let c = 0; c < 10; c++) {
+    const v = row * 10 + c, cls = [];
+    if (skip && q.seq.includes(v)) cls.push('hseen');
+    if (v === start) cls.push('hstart');
+    const t = trail.indexOf(v); if (t >= 0) cls.push('htrail');
+    if (v === pos) cls.push('hcur');
+    h += `<span class="hc ${cls.join(' ')}" data-v="${v}">${v}${assist && t >= 0 ? `<i>${t + 1}</i>` : ''}${v === pos ? `<span class="peng">${PENG()}</span>` : ''}</span>`;
+   }
+   h += '</div>';
+  }
+  $('chart').innerHTML = h;
+  $('ccnt').textContent = assist ? (skip ? `${q.seq.join(', ')}, then ${q.s} more` : `${jumps} of ${M.pl(need, 'jump', 'jumps')}`) : skip ? `Count by ${q.s}s` : jumps ? '\u2022 '.repeat(jumps).trim() : `Start on ${q.x}`;
+ };
+ $('cgo').onclick = () => { if (r.lock) return; const to = pos + step; if (to < r0 * 10 || to > r1 * 10 + 9) return shake($('chart')); pos = to; jumps++; tone(step > 0 ? 400 + jumps * 50 : 600 - jumps * 50, .1, 'triangle'); sayIt(String(pos)); draw(); };
+ $('cundo').onclick = () => { if (r.lock || !jumps) return; jumps--; pos -= step; tone(300, .08, 'triangle'); draw(); };
+ $('mdone').onclick = () => mcheck(pos);
+ draw();
+ return {assist: () => { assist = true; draw(); }};
+}
+/* Ice fort with tens bars and ones cubes. Adding: tap each block on the sled to build it in.
+   Ten ones must be traded for a ten before counting. Taking away: tap blocks to melt them. Then say how many. */
+function mFort(el, q, assist) {
+ const r = RUN, sub = q.t === 'sub', yt = Math.floor(q.y / 10), yo = q.y % 10;
+ let ft = Math.floor(q.x / 10), fo = q.x % 10, pt = sub ? 0 : yt, po = sub ? 0 : yo, mt = 0, mo = 0, asked = false;
+ el.innerHTML = `<div class="fort" id="fort"></div>${sub ? '' : '<div class="sledp" id="sled"></div>'}<div class="count" id="fcnt"></div><div class="mbtns"><button class="big shb" id="ftrade" hidden>Trade 10 ones for a ten</button></div><div id="fch"></div>`;
+ const rod = (k, i, cls, lab) => `<button class="rod lit ${cls}" data-k="${k}" data-i="${i}" aria-label="a ten">${lab ? `<span class="lab">${lab}</span>` : ''}${'<i></i>'.repeat(10)}</button>`;
+ const one = (k, i, cls, lab) => `<button class="one lit ${cls}" data-k="${k}" data-i="${i}" aria-label="a one">${lab ? `<span class="lab">${lab}</span>` : ''}</button>`;
+ const draw = () => {
+  const num = assist && asked, nt = sub ? ft - mt : ft;
+  let rods = '', ones = '', n = 0;
+  for (let i = 0; i < ft; i++) { const gone = sub && i >= ft - mt; rods += rod('ft', i, gone ? 'melt' : '', num && !gone ? (++n) * 10 : ''); }
+  for (let i = 0; i < fo; i++) { const gone = sub && i >= fo - mo; ones += one('fo', i, gone ? 'melt' : '', num && !gone ? nt * 10 + (i + 1) : ''); }
+  $('fort').innerHTML = `<div class="pvrow"><div class="rods">${rods}</div><div class="ones">${ones}</div></div>`;
+  if (!sub) $('sled').innerHTML = pt + po ? `<div class="pvrow"><div class="rods">${Array.from({length: pt}, (_, i) => rod('pt', i, '')).join('')}</div><div class="ones">${Array.from({length: po}, (_, i) => one('po', i, '')).join('')}</div></div>` : '<span class="mute">The sled is empty!</span>';
+  const tradeNow = !sub && !pt && !po && fo >= 10;
+  $('ftrade').hidden = !tradeNow || asked;
+  if (asked) $('fcnt').textContent = assist ? `${M.pl(sub ? ft - mt : ft, 'ten', 'tens')} and ${M.pl(sub ? fo - mo : fo, 'one', 'ones')}` : '';
+  else if (tradeNow) $('fcnt').textContent = `${fo} ones! Trade 10 of them for a ten.`;
+  else if (sub) $('fcnt').textContent = mt > yt || mo > yo ? 'Too many melted! Tap one to bring it back.' : assist ? `Melt ${M.pl(yt, 'ten', 'tens')} and ${M.pl(yo, 'one', 'ones')}: ${mt} and ${mo} so far` : mt + mo ? `${mt + mo} melted` : '';
+  else $('fcnt').textContent = assist ? `Fort: ${M.pl(ft, 'ten', 'tens')} and ${M.pl(fo, 'one', 'ones')}` : '';
+ };
+ const ask = () => {
+  if (RUN !== r || r.hint || asked) return; asked = true;
+  r.say = sub ? 'How many blocks are left?' : 'How many blocks are in the fort now?';
+  $('qq').innerHTML = `<div class="q sm mq">How many blocks are ${sub ? '<b>left</b>' : 'in the fort <b>now</b>'}?</div>`; sayIt(r.say);
+  draw();
+  $('fch').innerHTML = `<div class="choices" id="ch">${M.choices(q).map(v => `<button data-v="${v}">${v}</button>`).join('')}</div>`;
+  $('ch').onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled) mcheck(+b.dataset.v, b); };
+ };
+ const settle = () => { if (sub ? mt === yt && mo === yo : !pt && !po && fo < 10) setTimeout(() => { if (!asked && (sub ? mt === yt && mo === yo : !pt && !po && fo < 10)) ask(); }, 650); };
+ el.onclick = e => {
+  const b = e.target.closest('button[data-k]'); if (!b || r.lock || asked) return;
+  const k = b.dataset.k, gone = b.classList.contains('melt');
+  if (k === 'pt') { pt--; ft++; tone(660, .1, 'triangle'); sayIt('ten'); }
+  else if (k === 'po') { po--; fo++; tone(500 + fo * 20, .08, 'triangle'); }
+  else if (sub && k === 'ft') { if (gone) mt--; else mt++; tone(gone ? 520 : 360, .1, 'triangle'); }
+  else if (sub && k === 'fo') { if (gone) mo--; else mo++; tone(gone ? 520 : 360, .08, 'triangle'); }
+  else return;
+  draw(); settle();
+ };
+ $('ftrade').onclick = () => { if (r.lock || asked || fo < 10) return; fo -= 10; ft++; tone(880, .15, 'triangle'); sayIt('10 ones make a ten!'); draw(); settle(); };
+ draw();
+ return {assist: () => { assist = true; draw(); }};
+}
 function mcheck(v, btn) {
  const r = RUN; if (!r || r.lock) return;
  submit(v, btn);
@@ -818,14 +902,20 @@ function renderMech() {
    : [`The tray has <b>${q.x}</b> shells. Add shells until there are <b>${q.y}</b>. How many did you add?`, `The tray has ${q.x} shells. Add shells until there are ${q.y}. How many did you add?`],
   twins: [`This pool has <b>${q.x}</b> starfish. Put the <b>same number</b> in the other pool!`, `This pool has ${q.x} starfish. Put the same number in the other pool!`],
   crab: q.t === 'sub' ? [`Crab is on <b>${q.x}</b>. Walk back <b>${q.y}</b>. Where does Crab stop?`, `Crab is on ${q.x}. Walk back ${q.y}. Where does Crab stop?`]
-   : [`Crab is on <b>${q.x}</b>. Walk <b>${q.y}</b> more. Where does Crab stop?`, `Crab is on ${q.x}. Walk ${q.y} more. Where does Crab stop?`]
+   : [`Crab is on <b>${q.x}</b>. Walk <b>${q.y}</b> more. Where does Crab stop?`, `Crab is on ${q.x}. Walk ${q.y} more. Where does Crab stop?`],
+  chart: q.t === 'skip' ? [`Count by <b>${q.s}s</b>: ${q.seq.join(', ')}, <b>?</b> Help Penguin jump to the next number.`, `Count by ${q.s}s. ${q.seq.join(', ')}. What comes next? Help Penguin jump.`]
+   : q.t === 'sub' ? [`Penguin is on <b>${q.x}</b>. Jump back <b>${q.y}</b>. Each jump up is 10 less.`, `Penguin is on ${q.x}. Jump back ${q.y}. Each jump up is 10 less.`]
+   : [`Penguin is on <b>${q.x}</b>. Jump <b>${q.y}</b> more. Each jump down is 10 more.`, `Penguin is on ${q.x}. Jump ${q.y} more. Each jump down is 10 more.`],
+  slide: [`Sled is on <b>${q.x}</b>. Slide <b>${q.y}</b> more. Where does it stop?`, `Sled is on ${q.x}. Slide ${q.y} more. Where does it stop?`],
+  fort: q.t === 'sub' ? [`The fort has <b>${q.x}</b> ice blocks. The sun melts <b>${q.y}</b>. Tap blocks to melt them!`, `The fort has ${q.x} ice blocks. The sun melts ${q.y}. Tap blocks to melt them!`]
+   : [`The fort has <b>${q.x}</b> ice blocks. The sled brings <b>${q.y}</b> more. Tap each block to build!`, `The fort has ${q.x} ice blocks. The sled brings ${q.y} more. Tap each block to build!`]
  }[k];
  r.say = t[1];
  $('view').innerHTML = runHeader() + `<div id="qq"><div class="q sm mq">${t[0]}</div></div><div class="mech m-${k}" id="mech"></div><div class="fb" id="fb" aria-live="polite"></div>` + (r.mode === 'lesson' ? '<button class="helpb" id="showme">Show me how</button>' : '');
  const el = $('mech');
- const ctl = k === 'basket' ? mBasket(el, q.a, q.a <= 5 ? 8 : 12, {assist: r.assist, check: v => mcheck(v)}) : k === 'hop' ? mHop(el, q, r.assist) : k === 'feed' ? mFeed(el, q, r.assist) : k === 'tray' ? mTray(el, q, r.assist) : k === 'twins' ? mTwins(el, q, r.assist) : k === 'crab' ? mHop(el, q, r.assist, true) : mBuild(el, q, r.assist);
+ const ctl = k === 'basket' ? mBasket(el, q.a, q.a <= 5 ? 8 : 12, {assist: r.assist, check: v => mcheck(v)}) : k === 'hop' ? mHop(el, q, r.assist) : k === 'feed' ? mFeed(el, q, r.assist) : k === 'tray' ? mTray(el, q, r.assist) : k === 'twins' ? mTwins(el, q, r.assist) : k === 'crab' ? mHop(el, q, r.assist, 'crab') : k === 'slide' ? mHop(el, q, r.assist, 'sled') : k === 'chart' ? mChart(el, q, r.assist) : k === 'fort' ? mFort(el, q, r.assist) : mBuild(el, q, r.assist);
  r.massist = ctl.assist;
- cue(el.querySelector(k === 'hop' || k === 'crab' ? '#hgo' : k === 'build' ? '[data-b="t+"]' : k === 'tray' ? '#tadd' : k === 'twins' ? '#wadd' : '.apl'), k);
+ cue(el.querySelector(k === 'hop' || k === 'crab' || k === 'slide' ? '#hgo' : k === 'chart' ? '#cgo' : k === 'fort' ? (q.t === 'sub' ? '.fort .rod' : '#sled button') : k === 'build' ? '[data-b="t+"]' : k === 'tray' ? '#tadd' : k === 'twins' ? '#wadd' : '.apl'), k);
  const sm = $('showme'); if (sm) sm.onclick = () => { r.helped = true; r.hint = true; r.hintOnly = true; renderRun(); };
 }
 function runHeader() {

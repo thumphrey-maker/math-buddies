@@ -411,6 +411,22 @@ input[type=text]{font:inherit;font-size:22px;padding:8px 14px;border-radius:16px
 .bun.crab{width:104px;height:88px;top:24px}.bun.crab.hop{animation:scuttle .3s}@keyframes scuttle{50%{transform:translateX(-50%) rotate(-8deg)}}
 @keyframes shpop{0%{transform:scale(.4)}70%{transform:scale(1.1)}100%{transform:scale(1)}}
 @media(max-width:560px){.shtray{grid-template-columns:repeat(5,52px);gap:5px;padding:8px}.tslot{width:52px;height:52px}.tslot svg{width:40px;height:40px}.pool{min-height:120px;padding:12px}}
+/* Snowy Peaks games */
+.hchart{display:grid;gap:4px;width:100%;max-width:640px;padding:34px 10px 10px;border-radius:16px;background:light-dark(#e8f3fb,#1d2a3a);box-shadow:inset 0 -5px 0 rgba(0,0,0,.08)}
+.hrow{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
+.hc{position:relative;height:44px;display:grid;place-items:center;border-radius:8px;background:light-dark(#fff,#2a3a4f);font-weight:800;font-size:18px;color:light-dark(#4a5a70,#c9d6e6)}
+.hc.hseen{background:#bfe0ff;color:#0b4f86}.hc.hstart{background:#ffe08a;color:#1b2440}.hc.htrail{background:#c9f0d6;color:#14532d}.hc.hcur{outline:4px solid #5b3fd8;outline-offset:-2px;z-index:1}
+.hc i{position:absolute;top:1px;right:3px;font-style:normal;font-size:11px;color:#1a7f4a}
+.peng{position:absolute;left:-8px;bottom:calc(100% - 22px);width:32px;height:32px;pointer-events:none;animation:shpop .25s;z-index:2}.peng svg{width:100%;height:100%}
+.hpath.ice .stone{background:light-dark(#eaf6ff,#223247);border-color:#7fb8e6;border-radius:10px}
+.hpath.ice .stone.start{background:#ffe08a;border-color:#e0a800}.hpath.ice .stone.hopped{background:#c9e8ff;border-color:#1e8fd6}
+.bun.sled{width:120px;height:116px}.bun.sled.hop{animation:slide .3s}@keyframes slide{50%{transform:translateX(-50%) rotate(4deg)}}
+.fort{width:100%;max-width:620px;padding:8px 14px 14px;border-radius:26px 26px 12px 12px;background:linear-gradient(light-dark(#eef8ff,#1f3044),light-dark(#d4ecfb,#28405a));border:4px solid #a9d2f0}
+.mech.m-fort .pvrow{min-height:0;padding-top:24px;gap:18px}
+.sledp{width:100%;max-width:620px;min-height:70px;display:grid;place-items:center;padding:6px 12px 16px;border-bottom:10px solid #d8402b;border-radius:0 0 30px 30px;background:light-dark(#fff7f2,#30252a)}
+.rod.melt,.one.melt{opacity:.25;border-style:dashed}.rod.melt i{background:transparent}
+.fort .rod,.fort .one,.sledp .rod,.sledp .one{cursor:pointer}
+@media(max-width:560px){.hc{height:38px;font-size:14px;border-radius:6px}.hrow,.hchart{gap:3px}.hchart{padding:6px}.hchart{padding-top:28px}.peng{width:22px;height:22px;left:-6px;bottom:calc(100% - 15px)}.hpath .stone{font-size:15px;border-width:2px;margin:0 1px}.mech.m-fort .rod i{width:20px;height:13px}.mech.m-fort .one{width:32px;height:32px}}
 @media(max-width:560px){.go-next .gic{display:none}.go-next{gap:12px;padding:14px}.go-next b{font-size:25px}.play{width:56px;height:56px}.play::after{left:22px;top:15px;border-width:13px 0 13px 20px}.hero b{font-size:22px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .mkbar{position:sticky;bottom:-20px;background:var(--panel);padding:10px 0 14px;margin-top:6px;z-index:2;box-shadow:0 -8px 12px -8px rgba(0,0,0,.15)}

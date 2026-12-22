@@ -1,0 +1,178 @@
+// Snowy Peaks hands-on games (Penguin Jumps, Sled Ride, Ice Fort), played on an iPad and a phone.  node tests/snow.test.js
+// Needs Playwright with Chromium. Starts from a save made before these games existed and checks nothing is lost.
+const {chromium, devices} = require('playwright');
+const path = require('path');
+const URL = 'file://' + path.resolve(__dirname, '..', 'index.html');
+const KEY = 'mathBuddies.v2';
+let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else if (process.env.V) console.log('ok', m); };
+const now = Date.now();
+// Older save: Apple Meadow and Sunny Beach done, Snowy Peaks stage 1 won with 1 star, a pet and some coins.
+const KID = {id: 'p1', name: 'Ava', g: 'girl', skin: 3, hair: 6, hc: 4, eye: 2, coins: 250, level: 17, rec: [], fast: 0, retry: [],
+ eq: {top: 't-star', bottom: 'b-jeans', dress: null, shoes: 's-red', head: 'crown', face: null, neck: 'medal', back: null, hand: null, pet: 'cat', bg: 'beach', house: 'cabin'},
+ deco: [], owned: ['top:t-star', 'shoes:s-red', 'head:crown', 'pet:cat', 'bg:beach', 'house:cabin', 'neck:medal'], total: 200, right: 170, streak: 0, best: 9,
+ log: [], lessons: {12: 2}, trial: {}, adv: {'0-0': 3, '0-1': 3, '0-2': 3, '0-3': 3, '0-4': 3, '0-5': 3, '0-b': 3, '1-0': 3, '1-1': 3, '1-2': 2, '1-3': 3, '1-4': 3, '1-5': 3, '1-b': 3, '2-0': 1}, mast: {}, known: {}, sst: {}, alerts: [], placed: now, snooze: 0, weak: {}, taught: {},
+ ups: 3, tro: {}, troQ: [], cnt: {p: 0, l: 0, t: 0, a: 0}, fresh: [], tst: 0, tbest: 0, reps: {}, day: {d: '', n: 0, open: false}, auto: false};
+const SAVE = {lv: 2, appv: 10, cur: 'p1', mute: true, bkNag: now, ps: [KID]};
+const EXPECT = {0: 'chart', 1: 'chart', 2: 'slide', 3: 'fort', 4: 'fort', 5: 'fort'};
+const W2 = 2; // Snowy Peaks
+
+async function session(b, opt, errs) {
+ const c = await b.newContext(opt), pg = await c.newPage(); pg.on('pageerror', e => errs.push(e.message));
+ await pg.addInitScript(([k, v]) => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', 1); localStorage.setItem(k, v); } }, [KEY, JSON.stringify(SAVE)]);
+ await pg.goto(URL); await pg.waitForTimeout(500);
+ const W = ms => pg.waitForTimeout(ms), tap = sel => pg.click(sel, {force: true});
+ const run = () => pg.evaluate(() => { const r = MBDebug.run; return r && {mech: r.mech, assist: r.assist, q: r.q, lock: r.lock, n: r.results.length, mode: r.mode}; });
+ const kid = () => pg.evaluate(() => JSON.parse(JSON.stringify(MBDebug.state.ps[0])));
+ const ovOpen = () => pg.evaluate(() => !document.getElementById('ov').hidden);
+ const clearPops = async () => { for (let i = 0; i < 6 && await pg.evaluate(() => !document.getElementById('ov').hidden && !!document.querySelector('#box #tl, #box #okb, #box #ok, #box .tro button')); i++) { await pg.evaluate(() => (document.querySelector('#box #tl') || document.querySelector('#box #okb') || document.querySelector('#box #ok') || document.querySelector('#box button:last-child')).click()); await W(350); } };
+ // Move around inside the app like a kid would (no page reloads, so nothing depends on the browser re-reading storage).
+ const toMap = async () => {
+  await clearPops();
+  if (await ovOpen() && await pg.$('#box #m1')) { await tap('#box #m1'); await W(300); }
+  await clearPops();
+  await tap('[data-tab="closet"]'); await W(150); await tap('[data-tab="math"]'); await W(250); await clearPops();
+  if (!(await pg.$('.node'))) { const m = await pg.$('[data-menu]'); if (m) { await m.click({force: true}); await W(200); } await tap('[data-mv="adv"]'); await W(300); }
+  await clearPops();
+ };
+ const toMenu = async () => { await toMap(); const m = await pg.$('[data-menu]'); if (m) { await m.click({force: true}); await W(250); } };
+ const openStage = async s => { await toMap(); await tap(`.node[data-w="${W2}"][data-s="${s}"]`); await W(450); };
+ // Answer the current task. off = how far off the first answer is (0 = right).
+ async function answer(off) {
+  const r = await run(), q = r.q;
+  const choose = async () => { const v = off ? (await pg.$$eval('#ch button', bs => bs.map(b => +b.dataset.v))).find(v => v !== q.a) : q.a; await tap(`#ch button[data-v="${v}"]`); };
+  if (r.mech === 'chart') {
+   const skip = q.t === 'skip', need = skip ? 1 : q.y / 10, start = skip ? q.seq[q.seq.length - 1] : q.x;
+   const cells = await pg.$$eval('.hc', c => c.map(x => +x.dataset.v));
+   ok(cells.includes(start) && cells.includes(q.a) && cells.length % 10 === 0, `chart: rows ${cells[0]}-${cells[cells.length - 1]} show start ${start} and answer ${q.a}`);
+   const jumps = off ? (skip ? 2 : need - 1) : need; for (let i = 0; i < jumps; i++) await tap('#cgo');
+   ok(await pg.$eval('.hc.hcur', c => +c.dataset.v) === start + jumps * (skip ? q.s : q.t === 'sub' ? -10 : 10), 'chart: penguin lands where it jumped');
+   await tap('#mdone');
+  } else if (r.mech === 'slide') {
+   const vals = await pg.$$eval('.hpath.ice .stone', s => s.map(x => +x.dataset.v));
+   ok(vals.length === 11 && vals.includes(q.x) && vals.includes(q.a) && vals[10] <= 99, `slide: path ${vals[0]}-${vals[10]} shows start ${q.x} and answer ${q.a}`);
+   const steps = off ? Math.max(0, q.y - 1) : q.y; for (let i = 0; i < steps; i++) await tap('#hgo');
+   await tap('#mdone');
+  } else if (r.mech === 'fort') {
+   const yt = Math.floor(q.y / 10), yo = q.y % 10;
+   if (q.t === 'sub') {
+    for (let i = 0; i < yt; i++) await tap('.fort .rod:not(.melt)');
+    for (let i = 0; i < yo; i++) await tap('.fort .one:not(.melt)');
+    ok(await pg.$$eval('.fort .melt', a => a.length) === yt + yo, `fort: ${yt} tens and ${yo} ones melted`);
+   } else {
+    for (let i = 0; i < yt; i++) await tap('#sled .rod');
+    for (let i = 0; i < yo; i++) await tap('#sled .one');
+    const carry = q.x % 10 + yo > 9;
+    await W(900);
+    if (carry) {
+     ok(!(await pg.$('#ch')) && await pg.$eval('#ftrade', b => !b.hidden) && /Trade/.test(await pg.textContent('#fcnt')), 'fort: 10 or more ones must be traded before counting');
+     await tap('#ftrade');
+     ok(await pg.$$eval('.fort .one', a => a.length) === (q.x % 10 + yo) - 10, 'fort: trade turns 10 ones into a ten');
+    }
+   }
+   await W(900); ok(await pg.$('#ch'), 'fort: asks how many once the blocks are done');
+   ok(await pg.evaluate(() => document.getElementById('ch').getBoundingClientRect().width >= .8 * document.getElementById('mech').getBoundingClientRect().width), 'fort: answer choices use the full width');
+   await choose();
+  } else if (!r.mech) await choose();
+  else ok(false, 'unexpected task ' + r.mech);
+  await W(300);
+ }
+ async function finishStage() {
+  for (let i = 0; i < 12 && !(await ovOpen() && await pg.evaluate(() => /Stage cleared|Try again|stars?/i.test(document.getElementById('box').textContent) && !document.querySelector('#box #tl, #box #okb'))); i++) {
+   const r = await run(); if (!r || r.lock) { await W(500); await clearPops(); continue; }
+   await answer(0); await W(1000); await clearPops();
+  }
+ }
+ return {c, pg, W, tap, run, kid, ovOpen, clearPops, openStage, answer, finishStage, toMap, toMenu};
+}
+
+(async () => {
+ const b = await chromium.launch(), errs = [];
+ const S = await session(b, {...devices['iPad (gen 7)']}, errs), {pg, W, tap, run, kid} = S;
+ const k0 = await kid();
+ ok(k0.coins === 250 && k0.level === 17 && k0.eq.pet === 'cat' && k0.adv['2-0'] === 1 && k0.adv['1-b'] === 3 && k0.lessons[12] === 2, 'old save loads with everything kept');
+
+ // Map shows the new game badges on Snowy Peaks.
+ await S.toMap();
+ const badges = await pg.$$eval('.node[data-w="2"]', ns => ns.map(n => n.textContent).join(''));
+ ok(/\u{1F427}/u.test(badges) && /\u{1F6F7}/u.test(badges) && /\u{1F9CA}/u.test(badges), 'map shows penguin, sled and ice badges: ' + badges.replace(/\s+/g, ''));
+
+ // Every Snowy Peaks stage uses its hands-on game, and a clean stage gives 3 stars.
+ for (const s of [0, 1, 2, 3, 4, 5]) {
+  await S.openStage(s);
+  const r = await run(); ok(r && r.mech === EXPECT[s], `stage ${s + 1} uses ${EXPECT[s]} (got ${r && r.mech})`);
+  if (s === 0 || s === 2 || s === 3) ok(!!(await pg.$('.mech .cue')), `stage ${s + 1}: tap hint shows the first time`);
+  const big = await pg.$$eval('.mech .big', bs => bs.map(x => x.getBoundingClientRect()).filter(r => r.width).every(r => r.height >= 44 && r.width >= 44));
+  ok(big, `stage ${s + 1}: buttons at least 44px`);
+  await S.finishStage();
+  const k = await kid(); ok(k.adv['2-' + s] === 3, `stage ${s + 1} cleared with 3 stars (${k.adv['2-' + s]})`);
+ }
+ // Boss: Ice Penguin King's questions come from Snowy Peaks skills, so they use the new games too.
+ await S.toMap(); await tap('.node[data-w="2"][data-s="b"]'); await W(400); await tap('#m2'); await W(450);
+ { const kinds = new Set();
+  for (let i = 0; i < 20; i++) { if (await S.ovOpen()) { if (await pg.$('#box #m1')) break; await S.clearPops(); continue; } const r = await run(); if (!r) break; if (r.lock) { await W(500); continue; } kinds.add(r.mech || 'tap'); await S.answer(0); await W(1000); }
+  const won = await pg.evaluate(() => /beat/i.test(document.getElementById('box').textContent));
+  ok(won && ['chart', 'slide', 'fort'].filter(k => kinds.has(k)).length >= 2, 'boss beaten with the new games: ' + [...kinds] + ' won=' + won);
+  ok((await kid()).adv['2-b'] >= 1, 'boss win saved'); await S.clearPops(); }
+ const k1 = await kid();
+ ok(k1.coins > 250 && k1.eq.pet === 'cat' && k1.adv['1-b'] === 3 && k1.adv['1-2'] === 2, 'coins grew, pet and old stars kept');
+ ok(k1.log.slice(-30).every(x => !x.h), 'solo answers are not marked helped');
+
+ // Wrong first: the helper turns on, then the next task answered with it showing is logged as helped and still rewarded.
+ for (const s of [0, 2, 3]) {
+  await S.openStage(s);
+  const before = (await kid()).log.length;
+  await S.answer(1); await W(400);
+  const r = await run(); ok(r.assist, `stage ${s + 1}: helper on after a miss`);
+  if (r.mech === 'chart') ok(/then|of/.test(await pg.textContent('#ccnt')), 'chart helper explains the jumps: ' + await pg.textContent('#ccnt'));
+  if (r.mech === 'slide') ok(/of/.test(await pg.textContent('#hopn')), 'slide helper counts slides: ' + await pg.textContent('#hopn'));
+  if (r.mech === 'fort') ok(/tens? and/.test(await pg.textContent('#fcnt')) && await pg.$$eval('.fort .lab', a => a.length) > 0, 'fort helper counts tens and ones: ' + await pg.textContent('#fcnt'));
+  // Fix it (a retry).
+  if (r.mech === 'chart') { if (r.q.t === 'skip') await tap('#cundo'); else await tap('#cgo'); await tap('#mdone'); }
+  else if (r.mech === 'slide') { await tap('#hgo'); await tap('#mdone'); }
+  else await tap(`#ch button[data-v="${r.q.a}"]`);
+  await W(1200); await S.clearPops();
+  const r2 = await run(); ok(r2.assist && r2.n === 1, `stage ${s + 1}: helper still on for the next task`);
+  await S.answer(0); await W(150);
+  const fb = await pg.textContent('#fb'); ok(/coins/.test(fb) && /own/.test(fb), 'helped answer still earns coins and a cheer: ' + fb);
+  await W(1000);
+  const lg = (await kid()).log.slice(before); ok(lg.length === 2 && !lg[0].h && lg[1].h === 1 && lg[1].ok, 'miss-then-fix is a retry; next answer logged as helped: ' + JSON.stringify(lg.map(x => [x.ok, x.h || 0])));
+ }
+
+ // Penguin Jumps: the penguin cannot jump off the rows shown.
+ await S.openStage(1);
+ { for (let i = 0; i < 12; i++) await tap('#cgo');
+  const c = await pg.$$eval('.hc', a => a.length); ok(c >= 10 && !!(await pg.$('.hc.hcur')), 'chart: penguin stays on the chart'); }
+ // Ice Fort (taking away): melting too many says so and waits; bringing one back moves on.
+ await S.openStage(4);
+ { const q = (await run()).q, yt = Math.floor(q.y / 10), yo = q.y % 10, extraOne = q.x % 10 > yo;
+  for (let i = 0; i < yt + (extraOne ? 0 : 1); i++) await tap('.fort .rod:not(.melt)');
+  for (let i = 0; i < yo + (extraOne ? 1 : 0); i++) await tap('.fort .one:not(.melt)');
+  await W(900);
+  if (extraOne || Math.floor(q.x / 10) > yt) {
+   ok(!(await pg.$('#ch')) && /Too many/.test(await pg.textContent('#fcnt')), 'fort: too many melted says so and waits');
+   await tap(extraOne ? '.fort .one.melt' : '.fort .rod.melt'); await W(900); ok(await pg.$('#ch'), 'fort: bringing one back moves on');
+  } else console.log('note: no spare blocks to over-melt in this question');
+ }
+
+ // Lessons use the games in their "your turn" part (regrouping lesson -> Ice Fort).
+ await S.toMenu();
+ await tap('[data-mv="lessons"]'); await W(300); await tap('.lcard[data-l="17"]'); await W(400);
+ for (let i = 0; i < 15 && !(await pg.$('#trynow')); i++) { const nx = await pg.$('#lnext:not([hidden])'); if (!nx) break; await nx.click({force: true}); await W(250); }
+ if (await pg.$('#trynow')) { await tap('#trynow'); await W(400); const lr = await run(); ok(lr && lr.mode === 'lesson' && lr.mech === 'fort', 'regrouping lesson "Let me try" uses Ice Fort: ' + (lr && lr.mech)); }
+ else ok(false, 'could not reach "Let me try" in the regrouping lesson');
+
+ // Phone size: everything fits, nothing sideways-scrolls.
+ const P = await session(b, {viewport: {width: 375, height: 667}, hasTouch: true, isMobile: true}, errs);
+ for (const s of [0, 2, 3, 5]) {
+  await P.openStage(s);
+  const fit = await P.pg.evaluate(() => ({w: document.documentElement.scrollWidth, v: innerWidth, m: document.getElementById('mech').getBoundingClientRect().right}));
+  ok(fit.w <= fit.v + 1 && fit.m <= fit.v + 1, `phone stage ${s + 1}: fits on screen ${JSON.stringify(fit)}`);
+  await P.finishStage(); ok((await P.kid()).adv['2-' + s] >= 1, `phone stage ${s + 1} playable to the end`);
+ }
+
+ const disk = await pg.evaluate(k => JSON.parse(localStorage.getItem(k)).ps[0], KEY);
+ ok(disk.adv['2-5'] === 3 && disk.coins >= k1.coins && disk.eq.pet === 'cat', 'progress written to the iPad');
+ ok(!errs.length, 'no page errors: ' + errs.join(' | '));
+ await b.close();
+ console.log(fails ? `${fails} snow problems` : 'All Snowy Peaks checks passed.'); process.exit(fails ? 1 : 0);
+})();
