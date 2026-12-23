@@ -31,7 +31,7 @@ function fix(p) { const d = newP(p.name || 'Buddy', p.g || 'boy'); for (const k 
    - A copy is also made once a week. The last 4 copies are kept and can be restored from Grown-ups.
    - Save data that can't be read is copied aside, never thrown away.
    - save() refuses to write fewer players than were there, unless a grown-up deleted one or restored a backup. */
-const APPV = 13;
+const APPV = 14;
 const SNAPS = KEY + '.snaps';
 function snaps() { try { const l = JSON.parse(localStorage.getItem(SNAPS) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
 function snapshot(raw, why, v) {
@@ -480,6 +480,8 @@ $('view').addEventListener('click', e => {
  if (b.id === 'saynext') { const nx = nextStep(p); speak(`Your next step: ${nx.title}. ${nx.why}`); return; }
  if (b.dataset.sg !== undefined) { const lv = +b.dataset.sg; if (b.dataset.kind === 'place') return placeIntro(); startRun(b.dataset.kind === 'drill' ? {mode: 'lesson', level: lv, drill: true} : {mode: 'lesson', level: lv}); return; }
  if (b.dataset.sk !== undefined) { const lv = +b.dataset.sk; startRun(b.dataset.how === 'learn' ? {mode: 'lesson', level: lv} : {mode: 'lesson', level: lv, drill: true}); return; }
+ if (b.id === 'qmode' && RUN) { const r = RUN; r.quick = !r.quick; tone(r.quick ? 880 : 520, .1, 'triangle'); sayIt(r.quick ? 'Quick mode! Just answer.' : 'Games on!');
+  if (r.q && r.attempt === 1 && !r.lock && !r.hint && r.phase !== 'learn') { const m = mechFor(r, r.q); if (m !== r.mech) { r.mech = m; if (m) delete r.q.story; r.massist = null; r.assist = !!m && r.results.length > 0 && r.results[r.results.length - 1] < 2; } renderRun(); } else renderRun(); return; }
  if (b.id === 'sayq') { speak(RUN && RUN.q ? (RUN.phase === 'learn' ? lessonSpeech() : RUN.hint ? hintSpeech() : RUN.mech ? RUN.say : M.say(RUN.q)) : ''); return; }
 });
 
@@ -496,7 +498,9 @@ function startRun(cfg) {
  RUN = Object.assign({i: 0, results: [], score: 0, missed: [], attempt: 1, coins: 0}, cfg);
  if (RUN.mode === 'practice') RUN.level = p.level;
  if (RUN.mode === 'lesson') { if (RUN.drill) { RUN.total = 8; RUN.phase = 'try'; } else { RUN.total = 5; RUN.phase = 'learn'; RUN.les = T.lesson(RUN.level); RUN.q = RUN.les.q; RUN.step = 0; } }
- if (RUN.mode === 'adv') { const W = WORLDS[RUN.w]; if (RUN.boss) { RUN.total = 10; RUN.need = 7; RUN.hp = 7; } else { RUN.total = 6; RUN.need = 4; RUN.level = W.levels[RUN.s]; } }
+ if (RUN.mode === 'adv') { const W = WORLDS[RUN.w]; if (RUN.boss) { RUN.total = 10; RUN.need = 7; RUN.hp = 7; } else { RUN.total = 6; RUN.need = 4; RUN.level = W.levels[RUN.s]; }
+  // Quick mode: a stage already won with 3 stars replays as quick answers. A miss brings the game back for the next one.
+  RUN.canQuick = (p.adv[RUN.w + '-' + (RUN.boss ? 'b' : RUN.s)] || 0) >= 3 && (RUN.boss ? W.bossLv : [RUN.level]).some(lv => MECH[lv] && MECH[lv].some(k => k !== 'tap')); RUN.quick = RUN.canQuick; }
  if (RUN.mode === 'place') { RUN.tries = 0; RUN.good = 0; }
  MV = 'run';
  if (RUN.mode === 'trial') { RUN.ends = performance.now() + 60000; TIMER = setInterval(trialTick, 200); }
@@ -625,6 +629,7 @@ const stageMech = lv => (MECH[lv] || []).filter(k => MECH_N[k]).pop();
 function mechFor(r, q) {
  if (!(r.mode === 'adv' || r.mode === 'lesson') || q.again || q.review) return null;
  const m = MECH[q.level]; if (!m) return null;
+ if (r.mode === 'adv' && r.quick && !(r.results.length && r.results[r.results.length - 1] < 2)) return null; // quick mode, unless the last one was missed
  if (q.level === 23) return {mul: 'ufo', div: 'share', add: 'cargo', sub: 'cargo'}[q.t] || null; // mixed: the game that matches the question
  const k = m[r.results.length % m.length];
  return k === 'tap' ? null : k;
@@ -985,7 +990,7 @@ function renderMech() {
 function runHeader() {
  const r = RUN, p = P();
  const back = `<button class="back" data-menu>Menu</button>`;
- const sayb = `<button class="say" id="sayq" aria-label="Read it to me">${SPK}</button>`;
+ const sayb = (r.mode === 'adv' && r.canQuick ? `<button class="qmode${r.quick ? ' on' : ''}" id="qmode" aria-pressed="${!!r.quick}">${r.quick ? '\u26A1 Quick' : '\u{1F9E9} Games'}</button>` : '') + `<button class="say" id="sayq" aria-label="Read it to me">${SPK}</button>`;
  if (r.mode === 'practice') { const got = Math.max(0, p.rec.filter(x => x === 2).length - p.rec.filter(x => x === 0).length); return `<div class="row">${back}<span class="tag">Level ${p.level + 1}</span><b>${esc(M.L[p.level].n)}</b>${sayb}</div><div class="row"><span class="mute">Stars to next level</span>${starsHTML(Math.min(5, got), 5)}</div>`; }
  const dots = r.results.map(x => `<i class="${x === 2 ? 'ok' : x === 1 ? 'half' : 'no'}"></i>`).join('') + Array.from({length: Math.max(0, r.total - r.results.length)}, (_, i) => `<i class="${i === 0 ? 'now' : ''}"></i>`).join('');
  if (r.mode === 'place') { const n = M.L.length - 1; return `<div class="row">${back}<b>Level check</b>${sayb}</div><div class="row"><span class="mute">${esc(M.L[r.level].n)}</span><div class="climb"><span style="width:${Math.round(r.level / n * 100)}%"></span></div></div>`; }
@@ -994,7 +999,7 @@ function runHeader() {
  if (r.mode === 'adv') {
   const W = WORLDS[r.w];
   if (r.boss) return `<div class="row">${back}<b>${esc(W.n)}: boss battle</b>${sayb}</div><div class="boss"><svg id="bossart" viewBox="-60 -112 120 116">${A.pet(W.boss.pet)}</svg><div><b>${esc(W.boss.n)}</b><div class="hp">${Array.from({length: r.need}, (_, i) => `<i class="${i < r.need - r.hp ? 'gone' : ''}"></i>`).join('')}</div><span class="mute">${r.total - r.results.length} questions left</span></div></div>`;
-  const sm = stageMech(r.level);
+  const sm = r.quick && !r.mech ? null : stageMech(r.level); // quick round: no game name in the title
   return `<div class="row">${back}<b>${sm ? `${MECH_N[sm][1]} ${MECH_N[sm][0]}` : `${esc(W.n)}, stage ${r.s + 1}`}</b>${sayb}</div><div class="row"><span class="mute">${sm ? `${esc(W.n)}, stage ${r.s + 1}: ` : ''}${esc(M.L[r.level].n)}. Get ${r.need} of ${r.total} right!</span></div><div class="dots">${dots}</div>`;
  }
  return back;

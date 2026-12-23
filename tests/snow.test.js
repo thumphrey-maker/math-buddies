@@ -35,7 +35,7 @@ async function session(b, opt, errs) {
   await clearPops();
  };
  const toMenu = async () => { await toMap(); const m = await pg.$('[data-menu]'); if (m) { await m.click({force: true}); await W(250); } };
- const openStage = async s => { await toMap(); await tap(`.node[data-w="${W2}"][data-s="${s}"]`); await W(450); };
+ const openStage = async s => { await toMap(); await tap(`.node[data-w="${W2}"][data-s="${s}"]`); await W(450); if (await pg.$('#qmode.on')) { await tap('#qmode'); await W(200); } };
  // Answer the current task. off = how far off the first answer is (0 = right).
  async function answer(off) {
   const r = await run(), q = r.q;

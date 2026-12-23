@@ -62,8 +62,8 @@ const SAVE = {lv: 2, appv: 10, cur: 'p1', mute: true, bkNag: now, ps: [KID]};
   await pg.evaluate(() => { document.querySelector('[data-tab="math"]').click(); }); await W(200);
   await pg.evaluate(() => { const m = document.querySelector('[data-menu]'); if (m) m.click(); }); await W(200);
   await tap('[data-mv="adv"]'); await W(300);
-  await tap(`.node[data-w="${w}"][data-s="${s}"]`); await W(400);
-  if (s === 'b') { await tap('#m2'); await W(400); }
+  await tap(`.node[data-w="${w}"][data-s="${s}"]`); await W(400); if (await pg.$("#qmode.on")) { await tap("#qmode"); await W(200); }
+  if (s === 'b') { await tap('#m2'); await W(400); if (await pg.$("#qmode.on")) { await tap("#qmode"); await W(200); } }
   const kinds = new Set();
   for (let i = 0; i < 12 && !(await ovOpen()); i++) { const r = await run(); if (!r) break; kinds.add(r.mech || 'tap'); if (i === 0) await shot(label); await play(i === wrongAt); }
   await shot(label + '-end');
