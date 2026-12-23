@@ -427,6 +427,23 @@ input[type=text]{font:inherit;font-size:22px;padding:8px 14px;border-radius:16px
 .rod.melt,.one.melt{opacity:.25;border-style:dashed}.rod.melt i{background:transparent}
 .fort .rod,.fort .one,.sledp .rod,.sledp .one{cursor:pointer}
 @media(max-width:560px){.hc{height:38px;font-size:14px;border-radius:6px}.hrow,.hchart{gap:3px}.hchart{padding:6px}.hchart{padding-top:28px}.peng{width:22px;height:22px;left:-6px;bottom:calc(100% - 15px)}.hpath .stone{font-size:15px;border-width:2px;margin:0 1px}.mech.m-fort .rod i{width:20px;height:13px}.mech.m-fort .one{width:32px;height:32px}}
+/* Star Space games */
+.fort.space{background:radial-gradient(circle at 20% 20%,#3a3f8f,#1c1f4a);border-color:#8b7cf6}.fort.space .mute{color:#dfe3ff}
+.sledp.space{background:light-dark(#eef2ff,#262a55);border-bottom-color:#8b7cf6}
+.fleet{width:100%;max-width:640px;min-height:80px;display:flex;flex-direction:column;align-items:center;gap:16px;padding:20px 12px 12px;border-radius:20px;background:radial-gradient(circle at 30% 10%,#3a3f8f,#14163a)}
+.fleet .mute{color:#dfe3ff;align-self:center;margin:auto}
+.ufo{position:relative;display:flex;align-items:center;justify-content:center;min-width:120px;padding:6px 18px 10px;border-radius:999px;background:linear-gradient(#b3a8ff,#7b6cf0);box-shadow:inset 0 -6px 0 rgba(0,0,0,.18),0 0 0 3px #5b3fd8}
+.ufo::before{content:'';position:absolute;top:-10px;left:50%;width:44px;height:16px;transform:translateX(-50%);border-radius:22px 22px 0 0;background:#bfe8ff;opacity:.9}
+.ufo.last{animation:shpop .3s}
+.aliens{display:flex;gap:2px}.alien{width:24px;height:26px}
+.ut{position:absolute;right:-46px;top:50%;transform:translateY(-50%);min-width:38px;text-align:center;padding:2px 8px;border-radius:12px;background:#ffd23f;color:#1b2440;font-size:16px}
+.spile{width:100%;max-width:640px;min-height:56px;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:3px;padding:10px;border-radius:18px;background:radial-gradient(circle at 30% 10%,#3a3f8f,#14163a)}
+.spile .mute{color:#dfe3ff}.sst{width:22px;height:22px}
+.rkts{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;width:100%}
+.rkt{position:relative;width:62px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 4px 8px;border-radius:14px;background:light-dark(#eef2ff,#262a55)}
+.rsv{width:36px;height:50px}.rks{display:grid;grid-template-columns:repeat(2,22px);gap:2px;min-height:22px}
+.rkt b{position:absolute;top:-8px;right:-6px;min-width:24px;padding:0 6px;border-radius:12px;background:#ffd23f;color:#1b2440;font-size:14px;text-align:center}
+@media(max-width:560px){.alien{width:17px;height:19px}.ufo{min-width:84px;padding:5px 12px 8px}.ut{right:-40px;font-size:14px;padding:1px 6px}.fleet{padding:18px 48px 10px 10px;gap:14px}.rkt{width:52px}.rks{grid-template-columns:repeat(2,18px)}.rks .sst{width:18px;height:18px}.sst{width:18px;height:18px}}
 @media(max-width:560px){.go-next .gic{display:none}.go-next{gap:12px;padding:14px}.go-next b{font-size:25px}.play{width:56px;height:56px}.play::after{left:22px;top:15px;border-width:13px 0 13px 20px}.hero b{font-size:22px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .mkbar{position:sticky;bottom:-20px;background:var(--panel);padding:10px 0 14px;margin-top:6px;z-index:2;box-shadow:0 -8px 12px -8px rgba(0,0,0,.15)}
