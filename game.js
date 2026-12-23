@@ -31,7 +31,7 @@ function fix(p) { const d = newP(p.name || 'Buddy', p.g || 'boy'); for (const k 
    - A copy is also made once a week. The last 4 copies are kept and can be restored from Grown-ups.
    - Save data that can't be read is copied aside, never thrown away.
    - save() refuses to write fewer players than were there, unless a grown-up deleted one or restored a backup. */
-const APPV = 14;
+const APPV = 15;
 const SNAPS = KEY + '.snaps';
 function snaps() { try { const l = JSON.parse(localStorage.getItem(SNAPS) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
 function snapshot(raw, why, v) {
@@ -1071,14 +1071,16 @@ function submit(v, btn) {
   const first = r.attempt === 1 && !r.helped, aided = first && !!r.assist;
   const fastLim = (M.L[q.level].k === 'c' ? 5 : 8) + (q.story ? 6 : 0);
   const fast = first && !aided && secs < fastLim;
-  let gain = r.mode === 'trial' ? (r.level >= p.level - 2 ? 1 : 0) : r.helped ? 0 : first ? 2 + (fast ? 1 : 0) : 1;
+  const quickQ = r.mode === 'adv' && r.quick && !r.mech; // quick replay of a 3-star stage: fewer coins, so replaying easy stages isn't a coin farm
+  let gain = r.mode === 'trial' ? (r.level >= p.level - 2 ? 1 : 0) : r.helped ? 0 : quickQ ? 1 : first ? 2 + (fast ? 1 : 0) : 1;
+  if (quickQ) r.qn = (r.qn || 0) + 1;
   if (aided) {} // a helped answer neither grows nor breaks the streak
-  else if (first) { p.streak++; p.best = Math.max(p.best, p.streak); if (p.streak % 5 === 0 && r.mode !== 'trial') gain += 5; } else p.streak = 0;
+  else if (first) { p.streak++; p.best = Math.max(p.best, p.streak); if (p.streak % 5 === 0 && r.mode !== 'trial' && !quickQ) gain += 5; } else p.streak = 0;
   p.coins += gain; r.coins += gain;
   record(first ? 2 : r.helped ? 0 : 1, secs, aided);
   if (r.mode === 'practice' && !q.review) p.fast = fast && !q.again ? p.fast + 1 : 0;
   if (btn) btn.classList.add('right');
-  if (fb) { fb.className = 'fb ok'; fb.textContent = r.mode === 'trial' ? 'Yes!' : aided ? `${pick(['You did it!', 'Great teamwork!', 'You got it!'])} +${gain} coins. Next one on your own!` : `${pick(CHEER)}${gain ? ` +${gain} coins` : ''}${fast ? ' Speedy!' : ''}${p.streak >= 3 ? ` ${p.streak} in a row!` : ''}`; }
+  if (fb) { fb.className = 'fb ok'; fb.textContent = r.mode === 'trial' ? 'Yes!' : aided ? `${pick(['You did it!', 'Great teamwork!', 'You got it!'])} +${gain} ${gain === 1 ? "coin" : "coins"}. Next one on your own!` : `${pick(CHEER)}${gain ? ` +${gain} ${gain === 1 ? "coin" : "coins"}` : ''}${fast ? ' Speedy!' : ''}${p.streak >= 3 ? ` ${p.streak} in a row!` : ''}`; }
   sfx.ok(); if (gain) setTimeout(sfx.coin, 200);
   if (r.mode !== 'trial') { celebrate(p.streak > 0 && p.streak % 5 === 0); if (gain) floatText(`+${gain}`, 158, 96); if (p.streak > 0 && p.streak % 5 === 0) kidSay(`${p.streak} in a row!`); }
   else { fx('coin', 158, 120, 2); }
@@ -1260,14 +1262,14 @@ function finishAdv(win) {
   didRepeat(p, 'a' + key, r.boss ? Math.max(...W.bossLv) : r.level);
   const firstWin = !p.adv[key];
   p.adv[key] = Math.max(p.adv[key] || 0, stars);
-  bonus = firstWin ? (r.boss ? 30 : 5) : 2;
+  bonus = firstWin ? (r.boss ? 30 : 5) : r.quick ? 1 : 2;
   if (r.boss) { const it = A.IT[W.boss.gift]; if (it && !p.owned.includes(it.key)) { p.owned.push(it.key); p.fresh.push(it.key); gift = `<p style="font-size:20px">You won the <b>${esc(it.n)}</b>! Find it in the ${it.s === 'pet' ? 'Pets' : 'Closet'}.</p><div style="display:flex;justify-content:center">${A.icon(it, look(p)).replace('<svg', '<svg width="120" height="110"')}</div>`; } else if (firstWin) { bonus += 60; gift = '<p>You already have the prize, so here are 60 extra coins!</p>'; } }
   if (!r.boss && first - (r.aided || 0) >= r.need && r.level > p.level) { p.ups += r.level - p.level; p.level = r.level; p.rec = []; p.retry = []; }
   p.coins += bonus; sfx.win(); confetti(); celebrate(true);
  } else { sfx.no(); kidAct('hmm'); }
  save(); drawTop();
  const nextS = !r.boss ? (r.s + 1 < W.levels.length ? {w: r.w, s: r.s + 1} : {w: r.w, boss: true}) : (r.w + 1 < WORLDS.length ? {w: r.w + 1, s: 0} : null);
- show(win ? `<h2>${r.boss ? `You beat ${esc(W.boss.n)}!` : 'Stage cleared!'}</h2><div style="display:flex;justify-content:center">${starsHTML(stars).replace(/<i /g, '<i style="width:44px;height:44px" ')}</div><p style="font-size:20px">+${r.coins + bonus} coins</p>${gift}<div class="btns"><button class="big alt" id="m1">Map</button>${nextS ? '<button class="big go" id="m2">Next</button>' : ''}</div>`
+ show(win ? `<h2>${r.boss ? `You beat ${esc(W.boss.n)}!` : 'Stage cleared!'}</h2><div style="display:flex;justify-content:center">${starsHTML(stars).replace(/<i /g, '<i style="width:44px;height:44px" ')}</div><p style="font-size:20px">+${r.coins + bonus} coins</p>${r.qn ? '<p class="mute">Quick round: 1 coin each. Play with Games on for more!</p>' : ''}${gift}<div class="btns"><button class="big alt" id="m1">Map</button>${nextS ? '<button class="big go" id="m2">Next</button>' : ''}</div>`
   : `<h2>So close!</h2><p style="font-size:20px">${r.boss ? `${esc(W.boss.n)} got away this time.` : `You needed ${r.need} right.`} Try a lesson or some practice, then come back!</p><div class="btns"><button class="big alt" id="m1">Map</button><button class="big go" id="m3">Try again</button></div>`);
  $('m1').onclick = () => { hide(); stopRun(); MV = 'adv'; renderMath(); };
  if ($('m2')) $('m2').onclick = () => { hide(); advStart(nextS.w, nextS.boss ? 'b' : nextS.s); };

@@ -69,7 +69,8 @@ async function session(b, opt, errs) {
  r = await run(); ok(r.quick && !r.mech && await pg.$('#qmode.on'), `3-star stage starts in quick mode (mech ${r.mech})`);
  ok(/Quick/.test(await pg.textContent('#qmode')) && await pg.getAttribute('#qmode', 'aria-pressed') === 'true', 'quick button says Quick and is pressed');
  ok(!(await pg.$('.fort')), 'no blocks on screen in quick mode');
- await S.quickAnswer(0); await W(1000);
+ { const c = (await kid()).coins; await S.quickAnswer(0); await W(150); const fb = await pg.textContent('#fb'); await W(850);
+  ok((await kid()).coins === c + 1 && /\+1 coins?/.test(fb), `quick answer earns 1 coin (${c} -> ${(await kid()).coins}, "${fb}")`); }
  r = await run(); ok(r.quick && !r.mech, 'right answer: next one stays quick');
 
  // A miss brings the game back, with the helper, for the next question only.
@@ -77,8 +78,9 @@ async function session(b, opt, errs) {
  r = await run(); ok(!r.lock && r.n === 1, 'miss: same question, second try');
  await S.quickAnswer(0); await W(1100);
  r = await run(); ok(r.mech === 'cargo' && r.assist && await pg.$('.fort.space'), `after a miss the next question is hands-on with the helper (mech ${r.mech}, assist ${r.assist})`);
- const before = (await kid()).log.length;
+ const before = (await kid()).log.length, cg = (await kid()).coins;
  await S.handsOn(); await W(1000);
+ ok((await kid()).coins - cg >= 2, `answer done with the game earns full coins (+${(await kid()).coins - cg})`);
  const lg = (await kid()).log.slice(before); ok(lg.length === 1 && lg[0].ok && lg[0].h === 1, 'that answer is logged as helped, like everywhere else');
  r = await run(); ok(r.quick && !r.mech, 'after the game answer it goes back to quick');
 
@@ -91,10 +93,21 @@ async function session(b, opt, errs) {
  r = await run(); ok(r.quick && !r.mech && r.q.x === q1.x && !(await pg.$('.fort')), 'tap again: back to quick, same question');
  ok(r.n === 3 && !(await kid()).log.slice(before + 1).length, 'switching does not count as an answer');
 
- // Finish the stage in quick mode: stars kept, coins earned.
+ // No 5-in-a-row bonus in quick rounds (the streak still counts).
+ await pg.evaluate(() => { MBDebug.state.ps[0].streak = 4; });
+ { const c = (await kid()).coins; await S.quickAnswer(0); await W(1000); const k = await kid(); ok(k.coins === c + 1 && k.streak === 5, `5th in a row in quick mode: streak counts, no +5 bonus (+${k.coins - c}, streak ${k.streak})`); }
+ // Finish the stage in quick mode: stars kept, a few coins, replay bonus 1, and the card says why.
  const c0 = (await kid()).coins;
+ const rc0 = (await run()).n;
  await S.finish();
- const k1 = await kid(); ok(k1.adv['3-0'] === 3 && k1.coins > c0, `quick replay keeps 3 stars and earns coins (${c0} -> ${k1.coins})`);
+ const k1 = await kid(), card = await pg.textContent('#box');
+ ok(k1.adv['3-0'] === 3 && k1.coins > c0, `quick replay keeps 3 stars and earns coins (${c0} -> ${k1.coins})`);
+ ok(k1.coins - c0 <= (6 - rc0) * 1 + 1 + 3, `quick round stays cheap: +${k1.coins - c0} for the last ${6 - rc0} answers`);
+ ok(/Quick round: 1 coin each/.test(card), 'end card explains quick coins');
+ // Same stage with Games on: full coins, no quick note.
+ await S.open(3, 2); await tap('#qmode'); await W(300);
+ { const c = (await kid()).coins; await S.finish(); const k = await kid(), cd = await pg.textContent('#box');
+  ok(k.coins - c >= 6 * 2 + 2 && !/Quick round/.test(cd), `Games-on replay earns full coins (+${k.coins - c})`); }
 
  // Turning games on for a replay lasts only for that play: the next replay starts quick again.
  await S.open(3, 2); await tap('#qmode'); await W(300); r = await run(); ok(!r.quick && r.mech === 'ufo', 'games turned on for this replay');
