@@ -31,7 +31,7 @@ function fix(p) { const d = newP(p.name || 'Buddy', p.g || 'boy'); for (const k 
    - A copy is also made once a week. The last 4 copies are kept and can be restored from Grown-ups.
    - Save data that can't be read is copied aside, never thrown away.
    - save() refuses to write fewer players than were there, unless a grown-up deleted one or restored a backup. */
-const APPV = 15;
+const APPV = 16;
 const SNAPS = KEY + '.snaps';
 function snaps() { try { const l = JSON.parse(localStorage.getItem(SNAPS) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
 function snapshot(raw, why, v) {

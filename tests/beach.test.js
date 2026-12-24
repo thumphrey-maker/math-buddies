@@ -23,14 +23,16 @@ async function session(b, opt, errs) {
  const run = () => pg.evaluate(() => { const r = MBDebug.run; return r && {mech: r.mech, assist: r.assist, q: r.q, lock: r.lock, n: r.results.length, mode: r.mode}; });
  const kid = () => pg.evaluate(() => JSON.parse(JSON.stringify(MBDebug.state.ps[0])));
  const ovOpen = () => pg.evaluate(() => !document.getElementById('ov').hidden);
- const clearPops = async () => { for (let i = 0; i < 6 && await pg.evaluate(() => !document.getElementById('ov').hidden && !!document.querySelector('#box #tl, #box #okb, #box #ok, #box .tro button')); i++) { await pg.evaluate(() => (document.querySelector('#box #tl') || document.querySelector('#box #okb') || document.querySelector('#box #ok') || document.querySelector('#box button:last-child')).click()); await W(350); } };
+ const clearPops = async () => { for (let i = 0; i < 25 && await pg.evaluate(() => !document.getElementById('ov').hidden && !!document.querySelector('#box #tl, #box #okb, #box #ok, #box .tro button')); i++) { await pg.evaluate(() => (document.querySelector('#box #tl') || document.querySelector('#box #okb') || document.querySelector('#box #ok') || document.querySelector('#box button:last-child')).click()); await W(350); } };
  // Move around inside the app like a kid would (no page reloads, so nothing depends on the browser re-reading storage).
  const toMap = async () => {
   await clearPops();
   if (await ovOpen() && await pg.$('#box #m1')) { await tap('#box #m1'); await W(300); }
   await clearPops();
-  await tap('[data-tab="closet"]'); await W(150); await tap('[data-tab="math"]'); await W(250); await clearPops();
-  if (!(await pg.$('.node'))) { const m = await pg.$('[data-menu]'); if (m) { await m.click({force: true}); await W(200); } await tap('[data-mv="adv"]'); await W(300); }
+  for (let k = 0; k < 4 && !(await pg.$('.node')); k++) { // retry: a late pop-up can swallow a tap
+   await tap('[data-tab="closet"]'); await W(150); await clearPops(); await tap('[data-tab="math"]'); await W(250); await clearPops();
+   if (!(await pg.$('.node'))) { const m = await pg.$('[data-menu]'); if (m) { await m.click({force: true}); await W(200); } await clearPops(); if (await pg.$('[data-mv="adv"]')) { await tap('[data-mv="adv"]'); await W(300); } }
+  }
   await clearPops();
  };
  const toMenu = async () => { await toMap(); const m = await pg.$('[data-menu]'); if (m) { await m.click({force: true}); await W(250); } };
