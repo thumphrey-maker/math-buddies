@@ -42,6 +42,15 @@ const SAVE = {lv: 2, appv: 14, cur: 'p1', mute: true, bkNag: Date.now(), ps: [KI
   ok(fit.sw <= fit.vw && fit.l >= 0 && fit.r >= 0, `${nm}: basket fits inside the card ${JSON.stringify(fit)}`);
   ok(fit.slot >= (nm === 'small phone' ? 40 : 44), `${nm}: apple spots are big enough to tap (${fit.slot}px)`);
   ok(fit.gap >= 0, `${nm}: handle does not cover the tree (${fit.gap}px clear)`);
+  // The apples hang in a tree: leafy top, trunk behind, everything on screen and tappable.
+  const tr = await pg.evaluate(() => { const el = document.querySelector('.tree'), g = e => e.getBoundingClientRect(), t = g(el), v = g(document.getElementById('view')), qq = g(document.getElementById('qq')), lv = getComputedStyle(el, '::after'), tk = getComputedStyle(el, '::before');
+   const top = t.top + parseFloat(lv.top), left = t.left + parseFloat(lv.left), right = t.right - parseFloat(lv.right);
+   const apples = [...el.querySelectorAll('.apl:not(.gone)')].map(g), inside = apples.every(a => a.left >= left && a.right <= right && a.top >= top && a.bottom <= t.bottom);
+   const hit = apples.every(a => { const x = document.elementFromPoint(a.left + a.width / 2, a.top + a.height / 2); return x && x.closest('.apl'); });
+   return {leaves: lv.content !== 'none' && /radial-gradient/.test(lv.backgroundImage), trunk: tk.content !== 'none' && +tk.zIndex < +lv.zIndex, inCard: Math.round(left - v.left) >= 0 && Math.round(v.right - right) >= 0, belowQ: Math.round(top - qq.bottom), inside, hit, n: apples.length}; });
+  ok(tr.leaves && tr.trunk, `${nm}: tree has leaves and a trunk behind them`);
+  ok(tr.inCard && tr.belowQ >= 0, `${nm}: tree fits the card and stays below the question (${tr.belowQ}px)`);
+  ok(tr.inside && tr.hit && tr.n > 0, `${nm}: all ${tr.n} apples sit in the leaves and can be tapped`);
   // Still plays: fill, take one out, put it back, Done.
   const n = r.q.a;
   for (let i = 0; i < n; i++) await tap('.tree .apl:not(.gone)');
