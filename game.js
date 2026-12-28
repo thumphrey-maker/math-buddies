@@ -21,9 +21,11 @@ function newP(name, g, skin = 0, hair = 0, hc = 0, eye = 0) {
  const girl = g === 'girl';
  return {id: 'p' + Date.now() + R(100, 999), name, g, skin, hair, hc, eye, coins: 10, level: 0, rec: [], fast: 0, retry: [],
   eq: {top: girl ? 't-pink' : 't-blue', bottom: 'b-jeans', dress: girl ? 'd-sun' : null, shoes: 's-white', head: null, face: null, neck: null, back: null, hand: null, pet: null, bg: 'meadow', house: null},
-  deco: [], cheer: 'mix', owned: FREE.slice(), total: 0, right: 0, streak: 0, best: 0, log: [], lessons: {}, trial: {}, adv: {}, mast: {}, known: {}, sst: {}, alerts: [], placed: 0, weak: {}, snooze: 0, taught: {}, ups: 0, tro: {}, troQ: [], cnt: {p: 0, l: 0, t: 0, a: 0}, fresh: [], tst: 0, tbest: 0, reps: {}, day: {d: '', n: 0, open: false}, auto: false};
+  deco: [], cheer: 'mix', owned: FREE.slice(), total: 0, right: 0, streak: 0, best: 0, log: [], lessons: {}, trial: {}, adv: {}, mast: {}, known: {}, sst: {}, alerts: [], placed: 0, weak: {}, snooze: 0, taught: {}, ups: 0, tro: {}, troQ: [], cnt: {p: 0, l: 0, t: 0, a: 0}, fresh: [], tst: 0, tbest: 0, reps: {}, day: {d: '', n: 0, open: false}, auto: false,
+  rd: {level: 0, placed: 0, start: null, log: [], rec: [], hist: [], titles: [], stories: 0, best: 0}};
 }
-function fix(p) { const d = newP(p.name || 'Buddy', p.g || 'boy'); for (const k in d) if (p[k] === undefined) p[k] = d[k]; p.eq = Object.assign({}, d.eq, p.eq); FREE.forEach(k => p.owned.includes(k) || p.owned.push(k)); if (p.level >= M.L.length) p.level = M.L.length - 1; }
+function fix(p) { const d = newP(p.name || 'Buddy', p.g || 'boy'); for (const k in d) if (p[k] === undefined) p[k] = d[k]; p.eq = Object.assign({}, d.eq, p.eq); FREE.forEach(k => p.owned.includes(k) || p.owned.push(k)); if (p.level >= M.L.length) p.level = M.L.length - 1;
+ p.rd = Object.assign({}, d.rd, p.rd && typeof p.rd === 'object' ? p.rd : {}); ['log', 'rec', 'hist', 'titles'].forEach(k => { if (!Array.isArray(p.rd[k])) p.rd[k] = []; }); p.rd.level = Math.max(0, Math.min(MBRead.L.length - 1, +p.rd.level | 0)); }
 /* ---------------- keeping progress safe ----------------
    Rules for every future update (see SAVES.md):
    - The save always lives under KEY. Never rename KEY, never delete a field, only add with a default (fix() fills them in).
@@ -31,7 +33,7 @@ function fix(p) { const d = newP(p.name || 'Buddy', p.g || 'boy'); for (const k 
    - A copy is also made once a week. The last 4 copies are kept and can be restored from Grown-ups.
    - Save data that can't be read is copied aside, never thrown away.
    - save() refuses to write fewer players than were there, unless a grown-up deleted one or restored a backup. */
-const APPV = 18;
+const APPV = 19;
 const SNAPS = KEY + '.snaps';
 function snaps() { try { const l = JSON.parse(localStorage.getItem(SNAPS) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
 function snapshot(raw, why, v) {
@@ -431,8 +433,8 @@ let TAB = 'math', MV = 'menu', CAT = 'look', HCAT = 'bg';
 document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { TAB = b.dataset.tab; PREV = null; { const p = P(), f = p ? freshOf(p).map(k => A.IT[k]).filter(it => tabOf(it.s) === TAB) : []; if (f.length) { const cur = TAB === 'home' ? HCAT : CAT; if (!f.some(it => it.s === cur)) { if (TAB === 'home') HCAT = f[0].s; else CAT = f[0].s; } FINDING = true; } } if (TAB !== 'math') stopRun(); drawScene(); render(); }));
 function render() {
  document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === TAB)); drawTabs();
- if (TAB === 'math') renderMath(); else if (TAB === 'closet') renderShop(true); else renderShop(false);
- if (TAB !== 'math') enter(TAB); scrollHint(); drawBuddy();
+ if (TAB === 'math') renderMath(); else if (TAB === 'read') renderRead(); else if (TAB === 'closet') renderShop(true); else renderShop(false);
+ if (TAB !== 'math' && TAB !== 'read') enter(TAB); scrollHint(); drawBuddy();
 }
 /* Category rows that scroll sideways fade at the edge, so kids can tell there's more. */
 function scrollHint() { document.querySelectorAll('#view .cats').forEach(c => { const f = () => c.classList.toggle('more', c.scrollLeft + c.clientWidth < c.scrollWidth - 4); c.onscroll = f; f(); }); }
@@ -1401,7 +1403,7 @@ function renderShop(closet) {
  if (FINDING) { FINDING = false; const nw = $('view').querySelector('.item.new'); if (nw) setTimeout(() => nw.scrollIntoView({block: 'center', behavior: RM.matches ? 'auto' : 'smooth'}), 60); }
 }
 $('view').addEventListener('click', e => {
- if (TAB === 'math') return;
+ if (TAB === 'math' || TAB === 'read') return;
  const p = P(), b = e.target.closest('button'); if (!b) return;
  if (b.dataset.cheer) { p.cheer = b.dataset.cheer; save(); render(); kidAct(p.cheer === 'mix' ? pick(['jump', 'twirl', 'dance', 'flip']) : p.cheer); fx('star', 158, 120, 5); return; }
  if (b.dataset.c) { if (TAB === 'closet') CAT = b.dataset.c; else HCAT = b.dataset.c; PREV = null; drawScene(); return render(); }
@@ -1513,8 +1515,206 @@ function report(p) {
  </div>
  <details><summary style="font-weight:800;min-height:44px;display:flex;align-items:center">Skill by skill</summary><table class="sktab"><tr><th>Skill</th><th>Status</th><th>First try</th><th>With helper</th><th>Speed</th><th>Last</th></tr>${L.map(s => `<tr><td>${nm(s)}</td><td style="color:${STAT[s.st].c};font-weight:800">${STAT[s.st].g}</td><td>${s.n ? Math.round(s.acc * 100) + '%' : '-'}</td><td>${s.aided || '-'}</td><td>${s.med ? s.med.toFixed(1) + 's' : '-'}</td><td>${when(s.last)}</td></tr>`).join('')}</table><p class="mute">Status uses each skill's last 12 answers done without help. "With helper" counts right answers given while a hands-on helper was showing (after a miss); they earn coins and stars but don't count toward Strong or move the level up. Strong means 85% or more right on the first try at a quick pace. Strong skills come back for a check-up after a week away, and older shaky skills are mixed into Practice every 5th question.</p></details>`;
 }
+/* ---------------- reading ----------------
+   Its own level ladder (read.js), separate from math, sharing the buddy, coins and daily chest.
+   Reading check: starts from the grade a grown-up picks and climbs. 2 right passes a level, 2 wrong
+   stops; missing the very first level steps down a grade once. Practice: rounds of 8 at the reading level,
+   with an easier review now and then. 8 of the last 10 right on the first try moves up; 1 or fewer of the last 6 (or 3 of
+   the last 8) steps back one level and tells the grown-ups. A miss gets a hint and one more try. */
+const RL = MBRead.L, RD_GOAL = 8, RD_ROUND = 8;
+let RD = null;
+function rdOf(p) { return p.rd; }
+function rdCheckDue(p) { return p.rd.placed && Date.now() - p.rd.placed > MONTH; }
+function rdHist(p, lv, why) { p.rd.hist.push({d: Date.now(), lv, why}); if (p.rd.hist.length > 80) p.rd.hist.splice(0, p.rd.hist.length - 80); }
+function rdGrade(lv) { const g = RL[lv].g; return /^K$|Pre-K/.test(g) ? g.replace('K', 'Kindergarten').replace('Pre-Kindergarten', 'Pre-K') : g + ' grade'; }
+function rdProgress(p) { const r = p.rd.rec.slice(-10); return {got: r.filter(x => x === 2).length, n: r.length}; }
+function renderRead() {
+ const p = P(); if (!p) return;
+ enter('read:' + (RD ? 'run' : 'menu'));
+ if (RD) return renderReadQ();
+ const rd = p.rd, lv = rd.level, pr = rdProgress(p), due = rdCheckDue(p);
+ if (!rd.placed) {
+  $('view').innerHTML = `<div class="next rd-start"><div class="row"><span class="tag">Reading</span><b>Let's find your reading level!</b></div>
+   <p style="margin:0;font-size:19px">A few quick questions. They start easy and get harder, so it's okay to miss some.</p>
+   <button class="go-next" id="rdplace"><span class="play" aria-hidden="true"></span><span class="gt"><span>Start here</span><b>Reading check</b><span>About 5 minutes</span></span><span class="gic" aria-hidden="true">\ud83d\udcd6</span></button></div>`;
+  $('rdplace').onclick = () => rdPickGrade();
+  return;
+ }
+ const top = lv >= RL.length - 1;
+ $('view').innerHTML = `<div class="next"><div class="row"><span class="tag">Reading level ${lv + 1}</span><b>${esc(RL[lv].n)}</b></div>
+  ${top ? '<p style="margin:0">Top reading level! Keep reading to stay sharp.</p>' : `<div class="rd-prog" aria-label="${pr.got} of ${RD_GOAL} right to move up"><div class="bar"><span style="width:${Math.min(100, pr.got / RD_GOAL * 100)}%"></span></div><span>${pr.got} of ${RD_GOAL} right to reach level ${lv + 2}</span></div>`}
+  <button class="go-next" id="rdgo"><span class="play" aria-hidden="true"></span><span class="gt"><span>Your next step</span><b>Read now</b><span>${RD_ROUND} questions at your level</span></span><span class="gic" aria-hidden="true">\ud83d\udcd6</span></button></div>
+  ${due ? '<button class="skillsb" id="rdcheck"><b>Monthly reading check</b><span>See how much you have grown!</span></button>' : ''}
+  <div class="rd-stats"><span><b>${rd.log.length}</b> reading answers</span><span><b>${rd.stories}</b> stories read</span><span>Best streak: <b>${rd.best}</b></span></div>`;
+ $('rdgo').onclick = () => rdStart({mode: 'practice'});
+ if ($('rdcheck')) $('rdcheck').onclick = () => { const from = Math.max(0, lv - 1); rdStart({mode: 'place', level: from, from, monthly: true, was: lv}); };
+}
+function rdPickGrade() {
+ show(`<h2>What grade are you in?</h2><p class="mute">Grown-ups: pick the grade they're in now. The reading check starts a little below it and steps down if needed.</p><div class="grades">${['Pre-K or Kindergarten', '1st grade', '2nd grade', '3rd grade or up'].map((g, i) => `<button class="big ${i ? 'alt' : 'go'}" data-rg="${i}">${g}</button>`).join('')}</div><div class="btns"><button class="big alt" id="rgx">Not now</button></div>`);
+ $('box').onclick = e => {
+  if (e.target.closest('#rgx')) { hide(); return; }
+  const b = e.target.closest('[data-rg]'); if (!b) return; const from = MBRead.GRADE_START[+b.dataset.rg]; hide(); rdStart({mode: 'place', level: from, from, first: from});
+ };
+}
+function rdStart(o) {
+ RD = Object.assign({level: P().rd.level, n: 0, results: [], coins: 0, tries: 0, good: 0, asked: 0, streak: 0}, o);
+ TAB = 'read'; render(); rdNext();
+}
+function rdNext() {
+ const r = RD, p = P(); if (!r) return;
+ let lv = r.level, review = false;
+ if (r.mode === 'practice' && lv > 0 && r.n % 4 === 3) { lv = R(Math.max(0, lv - 3), lv - 1); review = true; }
+ let q, tries = 0;
+ do { q = MBRead.gen(lv); tries++; } while (q.title && p.rd.titles.includes(q.title) && tries < 12);
+ if (q.title) { p.rd.titles.push(q.title); if (p.rd.titles.length > 4) p.rd.titles.shift(); }
+ q.review = review;
+ r.q = q; r.attempt = 1; r.lock = false; r.hl = null; r.wrong = []; r.done = false; r.start = performance.now(); r.n++;
+ renderReadQ();
+ if (q.hear) setTimeout(() => speak(q.say), 250); // these questions are about hearing a word, so they always talk
+ else if (!S.mute && (p.auto || q.level <= 8)) setTimeout(() => speak(q.say), 250);
+}
+function renderReadQ() {
+ const r = RD, q = r.q; if (!q) return;
+ const place = r.mode === 'place', long = q.kind === 'story' || q.kind === 'sentence';
+ const head = place ? `Reading check · Level ${q.level + 1}` : `Reading level ${r.level + 1} · Question ${Math.min(r.n, RD_ROUND)} of ${RD_ROUND}${q.review ? ' · Review' : ''}`;
+ const passage = q.passage ? `<div class="passage" id="rpass">${q.title ? `<h3>${esc(q.title)}</h3>` : ''}${q.passage.map((s, i) => `<span class="ps${r.hl === i ? ' hl' : ''}">${esc(s)}</span>`).join(' ')}</div>` : '';
+ const pic = q.pic ? `<div class="rpic" aria-hidden="true">${q.pic}</div>` : '';
+ const word = q.word ? `<b class="rword">${esc(q.word)}</b>` : '';
+ const ch = q.choices.map((c, i) => `<button data-ri="${i}" class="${r.wrong.includes(i) ? 'x' : ''}${r.done && c.v === q.a ? ' right' : ''}" ${r.wrong.includes(i) || r.done ? 'disabled' : ''}>${c.e ? `<span class="re" aria-hidden="true">${c.e}</span>` : ''}<span>${esc(c.v)}</span></button>`).join('');
+ $('view').innerHTML = `<div class="rd-run"><div class="row rd-head"><button class="back" id="rdback" aria-label="Stop reading">\u2190</button><span class="mute">${head}</span><span style="margin-left:auto" class="rcoins">+${r.coins}</span></div>
+  ${passage}
+  <div class="rq">${pic}<div class="rqt"><span>${esc(q.ask)}</span>${word}</div><button class="say" id="rsay" aria-label="Read it to me">${SPK}</button></div>
+  <div class="choices rch ${long ? 'long' : ''} k-${q.kind}" id="rch">${ch}</div>
+  <div class="fb" id="rfb" aria-live="polite">${r.fbt || ''}</div>
+  ${r.done ? '<div class="btns"><button class="big go" id="rdnext">Next</button></div>' : ''}</div>`;
+ $('rdback').onclick = () => rdQuit();
+ $('rsay').onclick = () => speak(q.say);
+ $('rch').onclick = e => { const b = e.target.closest('[data-ri]'); if (b && !b.disabled) rdAnswer(+b.dataset.ri); };
+ if ($('rdnext')) $('rdnext').onclick = () => rdAfter();
+}
+function rdLog(p, q, res, secs) {
+ p.rd.log.push({l: q.level, k: q.kind, ok: res === 2, h: res === 1 ? 1 : undefined, t: Math.round(secs), d: Date.now(), m: RD.mode === 'place' ? 'c' : 'p'});
+ if (p.rd.log.length > 800) p.rd.log.splice(0, p.rd.log.length - 800);
+ dayInfo(p).n++;
+}
+function rdAnswer(i) {
+ const r = RD, p = P(), q = r.q; if (!r || r.lock || r.done) return;
+ const ok = q.choices[i].v === q.a, secs = (performance.now() - r.start) / 1000;
+ if (ok) {
+  r.lock = true; const res = r.attempt === 1 ? 2 : 1;
+  rdLog(p, q, res, secs); r.results.push(res);
+  const gain = r.mode === 'place' ? 1 : res === 2 ? 2 : 1; p.coins += gain; r.coins += gain;
+  if (res === 2) { r.streak++; p.rd.best = Math.max(p.rd.best, r.streak); } else r.streak = 0;
+  if (q.kind === 'story' && r.attempt <= 2) p.rd.stories++;
+  r.fbt = `${pick(['Yes!', 'Great reading!', 'You got it!', 'Super reader!', 'Nice!'])} +${gain} ${gain === 1 ? 'coin' : 'coins'}`;
+  sfx.ok(); celebrate(false); save(); drawTop();
+  if (r.mode === 'place') { r.tries++; r.good++; }
+  else if (!q.review) rdRec(p, res);
+  r.done = false; renderReadQ();
+  const b = document.querySelector(`#rch [data-ri="${i}"]`); if (b) b.classList.add('right');
+  $('rfb').className = 'fb ok';
+  setTimeout(() => { if (RD === r) rdAfter(); }, q.kind === 'story' ? 1300 : 900);
+  return;
+ }
+ tone(440, .12, 'triangle'); r.wrong.push(i);
+ if (r.mode === 'place' || r.attempt >= 2) { // a check gets one try; practice gets two
+  r.lock = true; rdLog(p, q, 0, secs); r.results.push(0); r.streak = 0;
+  if (r.mode === 'place') { r.tries++; r.fbt = "Okay, let's keep going!"; save(); renderReadQ(); $('rfb').className = 'fb mid'; setTimeout(() => { if (RD === r) rdAfter(); }, 900); return; }
+  if (!q.review) rdRec(p, 0);
+  r.done = true; r.hl = typeof q.hint === 'number' ? q.hint : null;
+  r.fbt = q.passage ? 'The answer is in the yellow sentence. Tap Next when you are ready.' : `It's the one with the star around it. Tap Next when you are ready.`;
+  save(); renderReadQ(); $('rfb').className = 'fb mid'; kidAct('hmm'); return;
+ }
+ r.attempt = 2;
+ if (typeof q.hint === 'number') { r.hl = q.hint; r.fbt = 'Almost! Read the yellow sentence again, then try once more.'; }
+ else r.fbt = `Almost! ${q.hint || 'Try once more.'}`;
+ renderReadQ(); $('rfb').className = 'fb mid'; kidAct('hmm');
+ if (!S.mute && typeof q.hint !== 'number' && q.hint) speak(q.hint);
+}
+function rdRec(p, res) {
+ const rd = p.rd; rd.rec.push(res); if (rd.rec.length > 10) rd.rec.shift();
+ const first = rd.rec.filter(x => x === 2).length, last8 = rd.rec.slice(-8);
+ if (rd.rec.length >= RD_GOAL && first >= RD_GOAL && rd.level < RL.length - 1) {
+  rd.level++; rd.rec = []; rdHist(p, rd.level, 'up'); RD.up = rd.level;
+  note(p, 'up', 'r' + rd.level, `Reading: ${p.name} moved up to level ${rd.level + 1}, ${RL[rd.level].n}.`);
+ } else if (rd.level > 0 && ((last8.length >= 8 && last8.filter(x => x === 2).length <= 3) || (rd.rec.length >= 6 && rd.rec.slice(-6).filter(x => x === 2).length <= 1))) {
+  rd.level--; rd.rec = []; rdHist(p, rd.level, 'down'); RD.down = rd.level;
+  note(p, 'down', 'r' + rd.level, `Reading: ${p.name} found ${RL[rd.level + 1].n} hard (most of their recent answers there were wrong on the first try). The app stepped back to ${RL[rd.level].n} to build it up. Reading together helps a lot here.`);
+ }
+}
+function rdAfter() {
+ const r = RD, p = P(); if (!r) return; r.fbt = '';
+ if (r.mode === 'place') return rdPlaceStep();
+ if (r.up !== undefined) { const lv = r.up; r.up = undefined; r.level = lv; p.coins += 10; r.coins += 10; save(); drawTop(); sfx.up(); confetti(); celebrate(true);
+  show(`<h2>You moved up!</h2><div class="bigchar"><svg viewBox="0 -20 200 320">${A.char(look(p), 'happy')}</svg></div><p style="font-size:22px">Reading level ${lv + 1}: <b>${esc(RL[lv].n)}</b></p><p>+10 coins</p><div class="btns"><button class="big go" id="rup">Keep reading</button></div>`);
+  $('rup').onclick = () => { hide(); rdMore(); }; return; }
+ if (r.down !== undefined) { r.level = r.down; r.down = undefined; }
+ rdMore();
+}
+function rdMore() {
+ const r = RD; if (!r) return;
+ if (r.n < RD_ROUND) return rdNext();
+ const got = r.results.filter(x => x === 2).length;
+ show(`<h2>${got >= 6 ? 'Great reading!' : got >= 4 ? 'Nice work!' : 'Good practice!'}</h2><div class="bigchar"><svg viewBox="0 -20 200 320">${A.char(look(P()), 'happy')}</svg></div><p style="font-size:22px">${got} of ${r.results.length} right on the first try</p><p>+${r.coins} coins</p><div class="btns"><button class="big alt" id="rdone">Done</button><button class="big go" id="ragain">Keep reading</button></div>`);
+ $('rdone').onclick = () => { hide(); RD = null; render(); };
+ $('ragain').onclick = () => { hide(); rdStart({mode: 'practice'}); };
+}
+function rdQuit() { RD = null; render(); }
+function rdPlaceStep() {
+ const r = RD, p = P();
+ r.asked++;
+ let verdict = null;
+ if (r.good >= 2) verdict = 'pass'; else if (r.tries - r.good >= 2) verdict = 'stop';
+ if (verdict === 'pass') {
+  r.passed = r.level;
+  if (r.level >= RL.length - 1) return rdPlaceEnd(RL.length - 1);
+  r.level++; r.tries = 0; r.good = 0;
+  if (r.ceiling !== undefined && r.level >= r.ceiling) return rdPlaceEnd(r.level);
+ } else if (verdict === 'stop') {
+  if (!r.monthly && r.level === r.from && r.from > 0 && r.passed === undefined) {
+   r.ceiling = r.level; r.from = Math.max(...MBRead.GRADE_START.filter(g => g < r.from)); r.level = r.from; r.tries = 0; r.good = 0;
+  } else return rdPlaceEnd(r.level);
+ }
+ if (r.asked >= 30) return rdPlaceEnd(r.level);
+ r.n = 0; rdNext();
+}
+function rdPlaceEnd(found) {
+ const r = RD, p = P(), rd = p.rd;
+ let lv = found;
+ if (r.monthly) {
+  if (found < r.was) { lv = r.was; note(p, 'place', 'r' + found, `Monthly reading check: ${p.name} missed ${RL[found].n}, below their reading level (${RL[r.was].n}). Level kept. If it keeps happening, use Reading level down.`); }
+  else note(p, 'place', 'r' + found, found > r.was ? `Monthly reading check: ${p.name} moved up from ${RL[r.was].n} to ${RL[found].n}.` : `Monthly reading check: ${p.name} is right where the app had them, at ${RL[found].n}.`);
+ } else note(p, 'place', 'r' + found, `Reading check: ${p.name} starts at reading level ${lv + 1}, ${RL[lv].n} (about ${rdGrade(lv)}).`);
+ const moved = lv !== rd.level || !rd.placed;
+ rd.level = lv; rd.placed = Date.now(); if (moved) rd.rec = []; rdHist(p, lv, r.monthly ? 'monthly' : 'check');
+ if (!rd.start) rd.start = {d: Date.now(), lv};
+ save(); drawBadge();
+ const coins = r.coins; RD = null; sfx.win(); celebrate(true);
+ show(`<h2>All done!</h2><div class="bigchar"><svg viewBox="0 -20 200 320">${A.char(look(p), 'happy')}</svg></div><p style="font-size:22px">Your reading level: <b>${lv + 1}. ${esc(RL[lv].n)}</b></p><p>+${coins} coins</p><div class="btns"><button class="big go" id="rpgo">Start reading</button></div>`);
+ $('rpgo').onclick = () => { hide(); rdStart({mode: 'practice'}); };
+ render();
+}
+/* For the grown-ups screen. */
+function readReport(p) {
+ const rd = p.rd, lv = rd.level;
+ if (!rd.placed) return `<div class="rg wide rdrep"><h4>\ud83d\udcd6 Reading</h4><p>Reading check not done yet. It runs the first time ${esc(p.name)} opens the Reading tab.</p></div>`;
+ const l = rd.log.slice(-30), acc = l.length ? Math.round(l.filter(x => x.ok).length / l.length * 100) : 0, hl = l.filter(x => x.h).length;
+ const by = {}; rd.log.forEach(x => { const b = by[x.l] || (by[x.l] = {n: 0, ok: 0, h: 0}); b.n++; if (x.ok) b.ok++; if (x.h) b.h++; });
+ const date = d => new Date(d).toLocaleDateString();
+ const hist = rd.hist.slice(-8).map(h => `<li>${date(h.d)}: ${({check: 'Reading check placed them at', monthly: 'Monthly check: level', up: 'Moved up to', down: 'Stepped back to', grown: 'A grown-up set it to'})[h.why] || 'Level'} ${h.lv + 1}, ${esc(RL[h.lv].n)}</li>`).join('');
+ const nextCheck = rdCheckDue(p) ? '<b>due now</b>' : `in ${Math.ceil((rd.placed + MONTH - Date.now()) / 864e5)} days`;
+ return `<div class="rg wide rdrep"><h4>\ud83d\udcd6 Reading</h4>
+  <p><b>Reading level ${lv + 1} of ${RL.length}: ${esc(RL[lv].n)}</b> (about ${rdGrade(lv)}). ${esc(RL[lv].tip)}</p>
+  <p>Started at level ${rd.start ? rd.start.lv + 1 : lv + 1}${rd.start ? ` on ${date(rd.start.d)}` : ''}. Last 30 reading answers: <b>${acc}%</b> right on the first try${hl ? ` (+${hl} after a hint)` : ''}. Stories read: ${rd.stories}. Next reading check ${nextCheck}.</p>
+  ${hist ? `<ul>${hist}</ul>` : ''}
+  <details><summary style="font-weight:800;min-height:44px;display:flex;align-items:center">Reading level by level</summary><table class="sktab"><tr><th>Level</th><th>Grade</th><th>Answers</th><th>First try</th></tr>${RL.map((L, i) => by[i] ? `<tr><td>${i + 1}. ${esc(L.n)}</td><td>${esc(L.g)}</td><td>${by[i].n}</td><td>${Math.round(by[i].ok / by[i].n * 100)}%</td></tr>` : '').join('')}</table></details>
+ </div>`;
+}
+function readLibrary() {
+ return `<details class="rdlib"><summary style="font-weight:800;min-height:44px;display:flex;align-items:center">\ud83d\udcd6 Read every story the app uses</summary><p class="mute">All stories and questions are written for Math Buddies and stored in the app. Levels 1 to 11 build their questions from word lists and short story patterns.</p>${MBRead.library().map(g => `<h4>Level ${g.lv + 1}: ${esc(g.n)}</h4>${g.items.map(it => `<p><b>${esc(it.t)}.</b> ${esc(it.s.join(' '))}<br><span class="mute">${it.qs.map(q => `${esc(q[0])} (${esc(q[1])})`).join(' · ')}</span></p>`).join('')}`).join('')}</details>`;
+}
 function parents() {
- stopRun(); if (TAB === 'math') { MV = 'menu'; }
+ stopRun(); RD = null; if (TAB === 'math') { MV = 'menu'; }
  const row = p => {
   const l = p.log.slice(-30), hl = l.filter(x => x.h).length, acc = l.length ? Math.round(l.filter(x => x.ok && !x.h).length / l.length * 100) : 0, okT = l.filter(x => x.ok), avg = okT.length ? (okT.reduce((s, x) => s + x.t, 0) / okT.length).toFixed(1) : '-';
   const advStars = Object.values(p.adv).reduce((s, x) => s + x, 0), les = Object.keys(p.lessons).length;
@@ -1526,10 +1726,12 @@ function parents() {
   <span>Level check: ${p.placed ? (checkDue(p) ? '<b>due now</b>' : `next in ${Math.ceil((p.placed + MONTH - Date.now()) / 864e5)} days`) : 'not done yet'}</span>
   <span>Today: <b>${dayInfo(p).n}</b> questions · All time: ${p.total} · Best streak: ${p.best} · Lessons done: ${les} · Adventure stars: ${advStars} · Trophies: ${TROPHIES.filter(t => p.tro[t.id]).length} of ${TROPHIES.length}${p.tro.uber ? ' + Galaxy Champion' : ''}</span>
   ${report(p)}
+  ${readReport(p)}
   <label><input type="checkbox" data-auto="${p.id}" ${p.auto ? 'checked' : ''}> Read questions out loud automatically</label>
-  <div class="acts"><button data-a="place" data-id="${p.id}">Run level check</button><button data-a="dn" data-id="${p.id}">Level down</button><button data-a="up" data-id="${p.id}">Level up</button><button data-a="c" data-id="${p.id}">+20 coins</button><button data-a="del" data-id="${p.id}">Delete player</button></div></div>`;
+  <div class="acts"><button data-a="place" data-id="${p.id}">Run level check</button><button data-a="dn" data-id="${p.id}">Level down</button><button data-a="up" data-id="${p.id}">Level up</button><button data-a="rplace" data-id="${p.id}">Run reading check</button><button data-a="rdn" data-id="${p.id}">Reading level down</button><button data-a="rup" data-id="${p.id}">Reading level up</button><button data-a="c" data-id="${p.id}">+20 coins</button><button data-a="del" data-id="${p.id}">Delete player</button></div></div>`;
  };
  show(`<h2>Grown-ups</h2><div class="stats">${S.ps.map(row).join('') || '<p>No players yet.</p>'}
+ ${readLibrary()}
  <p class="mute">How it works: Practice aims for about 80% right. Right-on-the-first-try answers earn stars and outright misses take one away (over the last 8 questions); 5 stars move a child up a level, and 5 quick right answers in a row (after at least 6 questions) skip ahead. 3 outright misses out of the last 5 step back down; fixing an answer on the second try doesn't count as a miss. A miss gets a second try, then a picture explanation, and the missed fact comes back 3 questions later. Lessons and Adventure stages can also raise the level when a child shows they know it. Progress is saved on this device only.</p>${backupPanel()}</div><div class="btns"><button class="big go" id="okb">Done</button></div>`, true);
  $('bkfile').onchange = () => { const file = $('bkfile').files[0]; if (file) file.text().then(t => restoreBackup(t)); };
  $('box').onclick = e => {
@@ -1541,6 +1743,8 @@ function parents() {
   if (a === 'up' && p.level < M.L.length - 1) { p.level++; p.rec = []; p.retry = []; }
   if (a === 'dn' && p.level > 0) { p.level--; p.rec = []; p.retry = []; }
   if (a === 'c') p.coins += 20;
+  if ((a === 'rup' && p.rd.level < MBRead.L.length - 1) || (a === 'rdn' && p.rd.level > 0)) { p.rd.level += a === 'rup' ? 1 : -1; p.rd.rec = []; if (!p.rd.placed) { p.rd.placed = Date.now(); p.rd.start = {d: Date.now(), lv: p.rd.level}; } rdHist(p, p.rd.level, 'grown'); }
+  if (a === 'rplace') { seenAll(); S.cur = p.id; save(); start(); TAB = 'read'; render(); rdPickGrade(); return; }
   if (a === 'place') { seenAll(); S.cur = p.id; save(); start(); placeIntro(); return; }
   if (a === 'del') { if (b.dataset.sure) { allowShrink(); S.ps = S.ps.filter(x => x !== p); if (S.cur === p.id) S.cur = null; } else { b.dataset.sure = 1; b.textContent = 'Tap again to delete'; return; } }
   save(); parents();
@@ -1576,7 +1780,7 @@ function readBackup(txt) {
  if (!o || o.app !== BK_APP || !o.data || !Array.isArray(o.data.ps)) throw new Error("That file isn't a Math Buddies backup.");
  const ps = o.data.ps.filter(p => p && typeof p === 'object' && typeof p.name === 'string' && typeof p.id === 'string').slice(0, 12);
  if (!ps.length) throw new Error('That backup has no players in it.');
- ps.forEach(p => { p.name = p.name.slice(0, 14); ['level', 'coins', 'total', 'right'].forEach(k => { p[k] = Math.max(0, +p[k] | 0); }); ['owned', 'log', 'deco', 'alerts', 'rec', 'retry', 'troQ'].forEach(k => { if (!Array.isArray(p[k])) delete p[k]; }); ['eq', 'lessons', 'trial', 'adv', 'mast', 'known', 'tro', 'cnt', 'reps', 'taught', 'weak', 'day'].forEach(k => { if (!p[k] || typeof p[k] !== 'object' || Array.isArray(p[k])) delete p[k]; }); fix(p); });
+ ps.forEach(p => { p.name = p.name.slice(0, 14); ['level', 'coins', 'total', 'right'].forEach(k => { p[k] = Math.max(0, +p[k] | 0); }); ['owned', 'log', 'deco', 'alerts', 'rec', 'retry', 'troQ'].forEach(k => { if (!Array.isArray(p[k])) delete p[k]; }); ['eq', 'lessons', 'trial', 'adv', 'mast', 'known', 'tro', 'cnt', 'reps', 'taught', 'weak', 'day', 'rd'].forEach(k => { if (!p[k] || typeof p[k] !== 'object' || Array.isArray(p[k])) delete p[k]; }); fix(p); });
  return {saved: o.saved, ps, mute: !!o.data.mute, lv: o.data.lv, appv: o.data.appv || 0};
 }
 function restoreBackup(txt, btn) {
@@ -1608,7 +1812,7 @@ function start() {
  drawTop(); drawBadge(); drawScene(); render();
  const p0 = P(); if (p0 && checkDue(p0) && !(p0.snooze > Date.now())) setTimeout(() => { if ($('ov').hidden && !RUN) placeIntro(); }, 700);
 }
-window.MBDebug = {get run() { return RUN; }, get state() { return S; }, get lastAct() { return LAST_ACT; }, celebrate, TROPHIES, UBER, checkTrophies, skillInfo};
+window.MBDebug = {get run() { return RUN; }, get read() { return RD; }, get state() { return S; }, get lastAct() { return LAST_ACT; }, celebrate, TROPHIES, UBER, checkTrophies, skillInfo};
 start();
 if ('serviceWorker' in navigator && location.protocol === 'https:' && window.top === window) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
