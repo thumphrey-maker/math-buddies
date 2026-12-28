@@ -50,7 +50,7 @@ const SAVE = {lv: 2, appv: 10, cur: 'p1', mute: true, bkNag: now, ps: [KID]};
  await pg.evaluate(() => document.getElementById('m1') && document.getElementById('m1').click()); await W(300);
 
  // Victory dance: choose one, it saves, and celebrations use it.
- await tap('[data-tab="closet"]'); await W(300);
+ await pg.evaluate(() => { const m = document.body.classList.contains('focus') && document.querySelector('[data-menu], #rdback'); if (m) m.click(); }); await tap('[data-tab="closet"]'); await W(300);
  const chips = await pg.$$eval('[data-cheer]', a => a.map(x => [x.dataset.cheer, x.getAttribute('aria-pressed'), x.getBoundingClientRect().height]));
  ok(chips.length === 5 && chips.find(x => x[0] === 'mix')[1] === 'true', 'five dance choices, Surprise me picked: ' + JSON.stringify(chips));
  ok(chips.every(x => x[2] >= 44), 'dance buttons are at least 44px tall');

@@ -30,7 +30,7 @@ async function session(b, opt, errs) {
   if (await ovOpen() && await pg.$('#box #m1')) { await tap('#box #m1'); await W(300); }
   await clearPops();
   for (let k = 0; k < 4 && !(await pg.$('.node')); k++) { // retry: a late pop-up can swallow a tap
-   await tap('[data-tab="closet"]'); await W(150); await clearPops(); await tap('[data-tab="math"]'); await W(250); await clearPops();
+   await pg.evaluate(() => { const m = document.body.classList.contains('focus') && document.querySelector('[data-menu], #rdback'); if (m) m.click(); }); await tap('[data-tab="closet"]'); await W(150); await clearPops(); await tap('[data-tab="math"]'); await W(250); await clearPops();
    if (!(await pg.$('.node'))) { const m = await pg.$('[data-menu]'); if (m) { await m.click({force: true}); await W(200); } await clearPops(); if (await pg.$('[data-mv="adv"]')) { await tap('[data-mv="adv"]'); await W(300); } }
   }
   await clearPops();

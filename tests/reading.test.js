@@ -30,7 +30,17 @@ const SAVE = {lv: 2, appv: 18, cur: 'p1', mute: true, bkNag: now, ps: [kid('p1',
    await tap(`#rch [data-ri="${i}"]`); await W(150);
   };
   const pop = id => pg.evaluate(id => !document.getElementById('ov').hidden && !!document.querySelector('#box #' + id), id);
-  const waitQ = async n => { for (let i = 0; i < 40; i++) { const r = await rd(); if (r && r.q && !r.lock && r.n !== n) return r; await W(100); } return rd(); };
+  // Prove it: tap the best sentence (or a different one: never costs anything)
+  let proofs = 0, offProof = 0;
+  const prove = async () => { if (!(await pg.$('.ps.pv'))) return; const r = await rd(), c0 = (await st()).find(x => x.id === 'p1').coins;
+   if (offProof === 0) await pg.screenshot({path: `/tmp/claude-0/s/853177765336/scratchpad/read-${label}-prove.png`});
+   const best = offProof++ % 3 !== 1, i = best ? r.q.hint : (r.q.hint + 1) % r.q.passage.length;
+   await tap(`.ps.pv[data-pi="${i}"]`); await W(200);
+   const c1 = (await st()).find(x => x.id === 'p1').coins;
+   ok(best ? c1 === c0 + 1 : c1 === c0, `${label}: proof ${best ? 'best sentence +1 coin' : 'other sentence costs nothing'}`);
+   ok(await pg.$(`.ps.pf`), `${label}: proof sentence shown in green`); if (best) proofs++; };
+  let hows = [];
+  const waitQ = async n => { for (let i = 0; i < 40; i++) { if (await pop('howok')) { hows.push(await pg.$eval('#box h2', e => e.textContent)); if (hows.length === 1) await pg.screenshot({path: `/tmp/claude-0/s/853177765336/scratchpad/read-${label}-how.png`}); await tap('#box #howok'); await W(250); } const r = await rd(); if (r && r.q && !r.lock && r.n !== n) return r; await W(100); } return rd(); };
 
   // --- old save opens fine, nothing lost ---
   await clearPops();
@@ -63,10 +73,15 @@ const SAVE = {lv: 2, appv: 18, cur: 'p1', mute: true, bkNag: now, ps: [kid('p1',
 
   // --- practice: a miss highlights the answer sentence, second try counts as helped ---
   r = await waitQ(); ok(r.mode === 'practice', `${label}: practice started`);
+  ok(await pg.evaluate(() => document.body.classList.contains('focus')) && !(await pg.isVisible('.tabs')) && !(await pg.isVisible('#scene')), `${label}: focus mode hides scene and tabs`);
+  ok(r.q.review && r.q.level < 14, `${label}: round opens with an easier warm-up (level ${r.q.level + 1})`);
+  ok(await pg.$('.rtag'), `${label}: question shows its strategy badge`);
   if (r.q.passage) {
    await answer('wrong'); await W(200);
-   const hl = await pg.$$eval('#rpass .ps.hl', e => e.length); ok(hl === 1, `${label}: hint highlights one sentence`);
-   await answer('right'); await W(1600);
+   const hl = await pg.$$eval('#rpass .ps.hl', e => e.length); ok(hl === (r.q.tag === 'big' ? 0 : 1), `${label}: hint highlights the right amount (${r.q.tag})`);
+   const tip = await pg.$eval('#rfb', e => e.textContent); ok(tip.includes(await pg.evaluate(t => MBRead.TAGS[t].n, r.q.tag)), `${label}: miss gives the strategy tip: ${tip}`);
+   await answer('right'); await W(300);
+   ok(!(await pg.$('.ps.pv')), `${label}: no Prove it after a hinted answer`); await W(1400);
    ps = await st(); const last = ps[0].rd.log[ps[0].rd.log.length - 1]; ok(last.h === 1 && !last.ok, `${label}: second-try answer logged as with a hint`);
   }
   // miss twice -> Next button shows the right answer
@@ -81,14 +96,22 @@ const SAVE = {lv: 2, appv: 18, cur: 'p1', mute: true, bkNag: now, ps: [kid('p1',
 
   // --- level up: 8 right first try in a row ---
   const before = (await st())[0].rd.level, coins0 = (await st())[0].coins;
-  for (let i = 0; i < 14 && (await st())[0].rd.level === before; i++) { r = await waitQ(r.n); await answer('right'); await W(1500); if (await pop('ragain')) { await tap('#box #ragain'); await W(400); } }
-  ps = await st(); ok(ps[0].rd.level === before + 1, `${label}: moved up a reading level (${before + 1} -> ${ps[0].rd.level + 1})`);
+  for (let i = 0; i < 14 && (await st())[0].rd.level === before; i++) { r = await waitQ(r.n); await answer('right'); await W(300); await prove(); await W(1300); if (await pop('ragain')) { await tap('#box #ragain'); await W(400); } }
+  ok(proofs > 0, `${label}: proved ${proofs} answers`);
+  ok(hows.length >= 1 && new Set(hows).size === hows.length, `${label}: strategy cards shown once each: ${hows}`);
+  ps = await st(); ok(Object.keys(ps[0].rd.tags).length === hows.length, `${label}: seen strategies saved`);
+  ps = await st(); ok(ps[0].rd.proofs === proofs, `${label}: proofs counted (${ps[0].rd.proofs})`);
+  ok(ps[0].rd.log.some(x => x.g && x.pf === 1), `${label}: proof saved in the reading log`);
+  ok(ps[0].rd.level === before + 1, `${label}: moved up a reading level (${before + 1} -> ${ps[0].rd.level + 1})`);
+  for (let i = 0; i < 30 && !(await pop('rup')); i++) await W(100);
   ok(await pop('rup'), `${label}: move-up card shown`);
   ok(ps[0].coins > coins0, `${label}: coins earned`);
   ok(ps[0].alerts.some(a => a.type === 'up' && /Reading/.test(a.txt)), `${label}: grown-ups told about the move up`);
   if (await pop('rup')) { await tap('#box #rup'); await W(400); }
+  if (await pg.$('#rtag')) { await tap('#rtag'); await W(300); ok(await pop('howok'), `${label}: badge reopens the strategy card`); await tap('#box #howok'); await W(250); }
   await tap('#rdback'); await W(300);
   ok(await pg.$('#rdgo'), `${label}: back to the reading menu`);
+  ok(!(await pg.evaluate(() => document.body.classList.contains('focus'))) && await pg.isVisible('.tabs'), `${label}: Menu brings scene and tabs back`);
 
   // --- younger kid: K check, picture and sound questions ---
   await pg.evaluate(() => { MBDebug.state.cur = 'p2'; }); await tap('[data-tab="math"]'); await W(200); await tap('[data-tab="read"]'); await W(400);
@@ -101,7 +124,7 @@ const SAVE = {lv: 2, appv: 18, cur: 'p1', mute: true, bkNag: now, ps: [kid('p1',
   ps = await st(); ok(ps[1].rd.level === 3, `${label}: young reader placed at level 4 (got ${ps[1].rd.level + 1}; kinds ${kinds})`);
   if (await pg.$('#rpgo')) { await tap('#rpgo'); await W(500); }
   // --- step down: 8 misses at level 4 ---
-  for (let i = 0; i < 24 && (await st())[1].rd.level === 3; i++) { r = await waitQ(r && r.n); if (r.q.review) { await answer('right'); await W(1500); continue; } await answer('wrong'); await W(150); await answer('wrong'); await W(300); if (await pg.$('#rdnext')) { await tap('#rdnext'); await W(400); } if (await pop('ragain')) { await tap('#box #ragain'); await W(400); } }
+  for (let i = 0; i < 40 && (await st())[1].rd.level === 3; i++) { if (await pop('ragain')) { await tap('#box #ragain'); await W(400); } r = await waitQ(r && r.n); if (r.q.review) { await answer('right'); await W(1500); continue; } await answer('wrong'); await W(150); await answer('wrong'); await W(300); if (await pg.$('#rdnext')) { await tap('#rdnext'); await W(400); } if (await pop('ragain')) { await tap('#box #ragain'); await W(400); } }
   ps = await st(); if (ps[1].rd.level !== 2) console.log('DEBUG', JSON.stringify(ps[1].rd.rec), JSON.stringify(await rd()).slice(0, 300), ps[1].rd.log.length);
   ok(ps[1].rd.level === 2, `${label}: struggling reader stepped back one level (now ${ps[1].rd.level + 1})`);
   ok(ps[1].alerts.some(a => a.type === 'down' && /Reading/.test(a.txt)), `${label}: grown-ups told about the step back`);
@@ -113,6 +136,7 @@ const SAVE = {lv: 2, appv: 18, cur: 'p1', mute: true, bkNag: now, ps: [kid('p1',
   const rep = await pg.evaluate(() => document.getElementById('box').innerText);
   ok((rep.match(/Reading level \d+ of 16/g) || []).length === 2, `${label}: report shows both reading levels`);
   ok(/Started at level 15/.test(rep), `${label}: report shows the starting point`);
+  ok(/By question type/.test(rep) && /Detective|Right there|Big idea|Word clues/.test(rep), `${label}: report breaks down question types`);
   ok(/Read every story/.test(rep) && /The Lighthouse Keeper|Lighthouse Keeper/.test(await pg.evaluate(() => document.getElementById('box').textContent)), `${label}: story library listed for review`);
   ok(await pg.$('[data-a="rplace"]') && await pg.$('[data-a="rdn"]') && await pg.$('[data-a="rup"]'), `${label}: grown-up reading buttons`);
   // grown-up reading level up for Leo

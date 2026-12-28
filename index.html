@@ -511,6 +511,19 @@ input[type=text]{font:inherit;font-size:22px;padding:8px 14px;border-radius:16px
 .rch.k-word button,.rch.k-sight button{font-size:40px}
 .rdrep p{margin:4px 0}.rdlib h4{margin:12px 0 4px}.rdlib p{margin:6px 0;font-size:15px}
 @media(max-width:560px){.passage{font-size:20px;padding:12px 14px}.rch.long button{font-size:20px}.rpic{font-size:68px}.rch.k-sound button,.rch.k-rhyme button{font-size:19px;min-height:104px}.rch .re{font-size:44px}}
+.rtag{display:inline-flex;align-items:center;gap:4px;background:#efe9ff;color:#4b33b8;border-radius:14px;padding:4px 14px;font-size:17px;font-weight:800;margin-bottom:6px;align-self:center;min-height:44px}
+.rtag span{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#4b33b8;color:#fff;font-size:14px}
+.rq.left{justify-content:space-between;flex-wrap:nowrap}.rq.left .rqt{align-items:flex-start;text-align:left}.rq.left .rtag{align-self:flex-start}
+.howex{background:var(--soft);border-radius:18px;padding:12px 14px;text-align:left;font-size:19px}.howex p{margin:8px 0}.howa{font-weight:800;color:var(--good)}
+.passage.proving{border-color:#7b61ff;box-shadow:0 0 0 4px #e2dbff}.passage .ps.pv{display:block;width:100%;background:#f3efff;border:2px solid #d9ceff;border-radius:12px;padding:6px 12px;margin:6px 0;font:inherit;font-weight:400;letter-spacing:normal;word-spacing:normal;text-transform:none;color:inherit;text-align:left;line-height:1.45;min-height:44px;box-shadow:none;cursor:pointer}
+.pvhint{background:#7b61ff;color:#fff;font-weight:800;font-size:20px;border-radius:16px;padding:10px 16px;text-align:center;scroll-margin-top:12px}
+.passage .ps.pv:active{background:#d9ceff}.passage .ps.pf{background:#c9f2d6;border-radius:6px;box-shadow:0 0 0 3px #c9f2d6}
+/* focus mode */
+body.focus .side,body.focus .tabs,body.focus header h1,body.focus #chestb,body.focus #who,body.focus #par{display:none}
+body.focus header{justify-content:flex-end}
+body.focus .main{grid-template-columns:minmax(0,1fr);max-width:960px;width:100%;margin:0 auto}
+body.focus .panel{min-height:calc(100vh - 100px);min-height:calc(100dvh - 100px)}
+body.focus .back{font-weight:800;font-size:19px;min-height:48px;padding:6px 18px}
 </style>
 </head>
 <body>

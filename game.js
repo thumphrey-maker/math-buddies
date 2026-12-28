@@ -22,7 +22,7 @@ function newP(name, g, skin = 0, hair = 0, hc = 0, eye = 0) {
  return {id: 'p' + Date.now() + R(100, 999), name, g, skin, hair, hc, eye, coins: 10, level: 0, rec: [], fast: 0, retry: [],
   eq: {top: girl ? 't-pink' : 't-blue', bottom: 'b-jeans', dress: girl ? 'd-sun' : null, shoes: 's-white', head: null, face: null, neck: null, back: null, hand: null, pet: null, bg: 'meadow', house: null},
   deco: [], cheer: 'mix', owned: FREE.slice(), total: 0, right: 0, streak: 0, best: 0, log: [], lessons: {}, trial: {}, adv: {}, mast: {}, known: {}, sst: {}, alerts: [], placed: 0, weak: {}, snooze: 0, taught: {}, ups: 0, tro: {}, troQ: [], cnt: {p: 0, l: 0, t: 0, a: 0}, fresh: [], tst: 0, tbest: 0, reps: {}, day: {d: '', n: 0, open: false}, auto: false,
-  rd: {level: 0, placed: 0, start: null, log: [], rec: [], hist: [], titles: [], stories: 0, best: 0}};
+  rd: {level: 0, placed: 0, start: null, log: [], rec: [], hist: [], titles: [], stories: 0, best: 0, proofs: 0, tags: {}}};
 }
 function fix(p) { const d = newP(p.name || 'Buddy', p.g || 'boy'); for (const k in d) if (p[k] === undefined) p[k] = d[k]; p.eq = Object.assign({}, d.eq, p.eq); FREE.forEach(k => p.owned.includes(k) || p.owned.push(k)); if (p.level >= M.L.length) p.level = M.L.length - 1;
  p.rd = Object.assign({}, d.rd, p.rd && typeof p.rd === 'object' ? p.rd : {}); ['log', 'rec', 'hist', 'titles'].forEach(k => { if (!Array.isArray(p.rd[k])) p.rd[k] = []; }); p.rd.level = Math.max(0, Math.min(MBRead.L.length - 1, +p.rd.level | 0)); }
@@ -1545,7 +1545,7 @@ function renderRead() {
   ${top ? '<p style="margin:0">Top reading level! Keep reading to stay sharp.</p>' : `<div class="rd-prog" aria-label="${pr.got} of ${RD_GOAL} right to move up"><div class="bar"><span style="width:${Math.min(100, pr.got / RD_GOAL * 100)}%"></span></div><span>${pr.got} of ${RD_GOAL} right to reach level ${lv + 2}</span></div>`}
   <button class="go-next" id="rdgo"><span class="play" aria-hidden="true"></span><span class="gt"><span>Your next step</span><b>Read now</b><span>${RD_ROUND} questions at your level</span></span><span class="gic" aria-hidden="true">\ud83d\udcd6</span></button></div>
   ${due ? '<button class="skillsb" id="rdcheck"><b>Monthly reading check</b><span>See how much you have grown!</span></button>' : ''}
-  <div class="rd-stats"><span><b>${rd.log.length}</b> reading answers</span><span><b>${rd.stories}</b> stories read</span><span>Best streak: <b>${rd.best}</b></span></div>`;
+  <div class="rd-stats"><span><b>${rd.log.length}</b> reading answers</span><span><b>${rd.stories}</b> stories read</span><span>\ud83d\udd75\ufe0f <b>${rd.proofs}</b> proofs found</span><span>Best streak: <b>${rd.best}</b></span></div>`;
  $('rdgo').onclick = () => rdStart({mode: 'practice'});
  if ($('rdcheck')) $('rdcheck').onclick = () => { const from = Math.max(0, lv - 1); rdStart({mode: 'place', level: from, from, monthly: true, was: lv}); };
 }
@@ -1563,37 +1563,65 @@ function rdStart(o) {
 function rdNext() {
  const r = RD, p = P(); if (!r) return;
  let lv = r.level, review = false;
- if (r.mode === 'practice' && lv > 0 && r.n % 4 === 3) { lv = R(Math.max(0, lv - 3), lv - 1); review = true; }
+ // an easier warm-up first, then a review now and then
+ if (r.mode === 'practice' && lv > 0 && (r.n === 0 || r.n % 4 === 3)) { lv = R(Math.max(0, lv - 3), lv - 1); review = true; }
  let q, tries = 0;
  do { q = MBRead.gen(lv); tries++; } while (q.title && p.rd.titles.includes(q.title) && tries < 12);
  if (q.title) { p.rd.titles.push(q.title); if (p.rd.titles.length > 4) p.rd.titles.shift(); }
  q.review = review;
- r.q = q; r.attempt = 1; r.lock = false; r.hl = null; r.wrong = []; r.done = false; r.start = performance.now(); r.n++;
+ r.q = q; r.attempt = 1; r.lock = false; r.hl = null; r.wrong = []; r.done = false; r.prove = false; r.pf = null; r.start = performance.now(); r.n++;
  renderReadQ();
+ if (q.tag && r.mode === 'practice' && !p.rd.tags[q.tag]) { p.rd.tags[q.tag] = 1; save(); return rdHow(q.tag, true); }
  if (q.hear) setTimeout(() => speak(q.say), 250); // these questions are about hearing a word, so they always talk
  else if (!S.mute && (p.auto || q.level <= 8)) setTimeout(() => speak(q.say), 250);
+}
+/* A strategy card (adapted from the idea of teaching a strategy before the quiz): what this kind of
+   question asks, and a tiny worked example. Shows the first time, and any time the badge is tapped. */
+function rdHow(tag, first) {
+ const T = MBRead.TAGS[tag], [st, qq, a, why] = T.ex;
+ show(`<h2>${T.i} ${esc(T.n)} questions</h2><p style="font-size:21px">${esc(T.how)}</p>
+  <div class="howex"><p class="passage" style="margin:0">${esc(st)}</p><p><b>${esc(qq)}</b></p><p class="howa">\u2705 ${esc(a)}</p><p>${esc(why)}</p></div>
+  <div class="btns"><button class="big go" id="howok">${first ? 'Got it, let\u2019s read!' : 'Got it!'}</button></div>`);
+ $('howok').onclick = () => { hide(); if (RD) RD.start = performance.now(); };
+ if (!S.mute) speak(`${T.how} ${why}`);
 }
 function renderReadQ() {
  const r = RD, q = r.q; if (!q) return;
  const place = r.mode === 'place', long = q.kind === 'story' || q.kind === 'sentence';
- const head = place ? `Reading check · Level ${q.level + 1}` : `Reading level ${r.level + 1} · Question ${Math.min(r.n, RD_ROUND)} of ${RD_ROUND}${q.review ? ' · Review' : ''}`;
- const passage = q.passage ? `<div class="passage" id="rpass">${q.title ? `<h3>${esc(q.title)}</h3>` : ''}${q.passage.map((s, i) => `<span class="ps${r.hl === i ? ' hl' : ''}">${esc(s)}</span>`).join(' ')}</div>` : '';
+ const head = place ? `Reading check · Level ${q.level + 1}` : `Reading level ${r.level + 1} · Question ${Math.min(r.n, RD_ROUND)} of ${RD_ROUND}${q.review ? (r.n === 1 ? ' · Warm-up' : ' · Review') : ''}`;
+ const T = q.tag && MBRead.TAGS[q.tag];
+ const sent = (s, i) => r.prove ? `<button class="ps pv" data-pi="${i}">${esc(s)}</button>` : `<span class="ps${r.hl === i ? ' hl' : ''}${r.pf === i ? ' pf' : ''}">${esc(s)}</span>`;
+ const passage = q.passage ? `${r.prove ? `<div class="pvhint" id="pvhint">\ud83d\udd75\ufe0f Bonus coin: ${esc(T.prove.toLowerCase())}</div>` : ''}<div class="passage${r.prove ? ' proving' : ''}" id="rpass">${q.title ? `<h3>${esc(q.title)}</h3>` : ''}${q.passage.map(sent).join(' ')}</div>` : '';
  const pic = q.pic ? `<div class="rpic" aria-hidden="true">${q.pic}</div>` : '';
  const word = q.word ? `<b class="rword">${esc(q.word)}</b>` : '';
  const ch = q.choices.map((c, i) => `<button data-ri="${i}" class="${r.wrong.includes(i) ? 'x' : ''}${r.done && c.v === q.a ? ' right' : ''}" ${r.wrong.includes(i) || r.done ? 'disabled' : ''}>${c.e ? `<span class="re" aria-hidden="true">${c.e}</span>` : ''}<span>${esc(c.v)}</span></button>`).join('');
- $('view').innerHTML = `<div class="rd-run"><div class="row rd-head"><button class="back" id="rdback" aria-label="Stop reading">\u2190</button><span class="mute">${head}</span><span style="margin-left:auto" class="rcoins">+${r.coins}</span></div>
+ $('view').innerHTML = `<div class="rd-run"><div class="row rd-head"><button class="back" id="rdback">Menu</button><span class="mute">${head}</span><span style="margin-left:auto" class="rcoins">+${r.coins}</span></div>
   ${passage}
-  <div class="rq">${pic}<div class="rqt"><span>${esc(q.ask)}</span>${word}</div><button class="say" id="rsay" aria-label="Read it to me">${SPK}</button></div>
+  <div class="rq${long ? ' left' : ''}">${pic}<div class="rqt">${T ? `<button class="rtag" id="rtag" aria-label="How to answer ${esc(T.n)} questions">${T.i} ${esc(T.n)} <span aria-hidden="true">?</span></button>` : ''}<span>${esc(q.ask)}</span>${word}</div><button class="say" id="rsay" aria-label="Read it to me">${SPK}</button></div>
   <div class="choices rch ${long ? 'long' : ''} k-${q.kind}" id="rch">${ch}</div>
   <div class="fb" id="rfb" aria-live="polite">${r.fbt || ''}</div>
-  ${r.done ? '<div class="btns"><button class="big go" id="rdnext">Next</button></div>' : ''}</div>`;
+  ${r.done ? '<div class="btns"><button class="big go" id="rdnext">Next</button></div>' : r.prove ? '<div class="btns"><button class="big alt" id="rdskip">Skip</button></div>' : ''}</div>`;
  $('rdback').onclick = () => rdQuit();
  $('rsay').onclick = () => speak(q.say);
+ if ($('rtag')) $('rtag').onclick = () => rdHow(q.tag);
  $('rch').onclick = e => { const b = e.target.closest('[data-ri]'); if (b && !b.disabled) rdAnswer(+b.dataset.ri); };
  if ($('rdnext')) $('rdnext').onclick = () => rdAfter();
+ if ($('rdskip')) $('rdskip').onclick = () => { r.prove = false; rdAfter(); };
+ if (r.prove) { $('rpass').onclick = e => { const b = e.target.closest('[data-pi]'); if (b) rdProve(+b.dataset.pi); }; const pp = $('pvhint'); if (pp && pp.scrollIntoView) pp.scrollIntoView({block: 'start', behavior: RM.matches ? 'auto' : 'smooth'}); }
+}
+/* Prove it: after a right answer, tap the sentence that shows it. Only ever adds a coin; a different
+   sentence is never called wrong, it just gets shown the strongest proof. */
+function rdProve(i) {
+ const r = RD, p = P(), q = r.q; if (!r || !r.prove) return;
+ r.prove = false; r.pf = q.hint; const best = i === q.hint, last = p.rd.log[p.rd.log.length - 1];
+ if (last) last.pf = best ? 1 : 0;
+ if (best) { p.coins += 1; r.coins += 1; p.rd.proofs++; r.proofs = (r.proofs || 0) + 1; sfx.ok(); kidAct(pick(['jump', 'twirl'])); r.fbt = pick(['You proved it! +1 coin', 'Detective work! +1 coin', 'That\u2019s the proof! +1 coin']); }
+ else r.fbt = q.tag === 'word' || q.tag === 'infer' ? 'Good thinking! The green sentence is the strongest clue.' : 'Close! The proof is in the green sentence.';
+ save(); drawTop(); renderReadQ(); $('rfb').className = 'fb ok';
+ setTimeout(() => { if (RD === r) rdAfter(); }, best ? 1100 : 2200);
 }
 function rdLog(p, q, res, secs) {
- p.rd.log.push({l: q.level, k: q.kind, ok: res === 2, h: res === 1 ? 1 : undefined, t: Math.round(secs), d: Date.now(), m: RD.mode === 'place' ? 'c' : 'p'});
+ p.rd.log.push({l: q.level, k: q.kind, g: q.tag || undefined, ok: res === 2, h: res === 1 ? 1 : undefined, t: Math.round(secs), d: Date.now(), m: RD.mode === 'place' ? 'c' : 'p'});
  if (p.rd.log.length > 800) p.rd.log.splice(0, p.rd.log.length - 800);
  dayInfo(p).n++;
 }
@@ -1606,13 +1634,15 @@ function rdAnswer(i) {
   const gain = r.mode === 'place' ? 1 : res === 2 ? 2 : 1; p.coins += gain; r.coins += gain;
   if (res === 2) { r.streak++; p.rd.best = Math.max(p.rd.best, r.streak); } else r.streak = 0;
   if (q.kind === 'story' && r.attempt <= 2) p.rd.stories++;
-  r.fbt = `${pick(['Yes!', 'Great reading!', 'You got it!', 'Super reader!', 'Nice!'])} +${gain} ${gain === 1 ? 'coin' : 'coins'}`;
+  const T = q.tag && MBRead.TAGS[q.tag], canProve = r.mode === 'practice' && res === 2 && T && T.prove && typeof q.hint === 'number';
+  r.fbt = `${res === 1 ? 'You looked back and found it! That\u2019s what strong readers do.' : pick(['Yes!', 'Great reading!', 'You got it!', 'Super reader!', 'Nice!'])} +${gain} ${gain === 1 ? 'coin' : 'coins'}${canProve ? `. Bonus: ${T.prove}` : ''}`;
   sfx.ok(); celebrate(false); save(); drawTop();
   if (r.mode === 'place') { r.tries++; r.good++; }
   else if (!q.review) rdRec(p, res);
-  r.done = false; renderReadQ();
+  r.done = false; r.right = i; r.prove = canProve; renderReadQ();
   const b = document.querySelector(`#rch [data-ri="${i}"]`); if (b) b.classList.add('right');
   $('rfb').className = 'fb ok';
+  if (canProve) { if (!S.mute) speak(T.prove); return; }
   setTimeout(() => { if (RD === r) rdAfter(); }, q.kind === 'story' ? 1300 : 900);
   return;
  }
@@ -1626,10 +1656,12 @@ function rdAnswer(i) {
   save(); renderReadQ(); $('rfb').className = 'fb mid'; kidAct('hmm'); return;
  }
  r.attempt = 2;
- if (typeof q.hint === 'number') { r.hl = q.hint; r.fbt = 'Almost! Read the yellow sentence again, then try once more.'; }
+ const T = q.tag && MBRead.TAGS[q.tag];
+ if (T) { r.hl = q.tag === 'big' ? null : q.hint; r.fbt = `Almost! ${T.i} ${T.n}: ${T.tip}${r.hl !== null ? ' The yellow sentence will help.' : ''}`; }
+ else if (typeof q.hint === 'number') { r.hl = q.hint; r.fbt = 'Almost! Read the yellow sentence again, then try once more.'; }
  else r.fbt = `Almost! ${q.hint || 'Try once more.'}`;
  renderReadQ(); $('rfb').className = 'fb mid'; kidAct('hmm');
- if (!S.mute && typeof q.hint !== 'number' && q.hint) speak(q.hint);
+ if (!S.mute) speak(T ? T.tip : typeof q.hint !== 'number' ? q.hint : '');
 }
 function rdRec(p, res) {
  const rd = p.rd; rd.rec.push(res); if (rd.rec.length > 10) rd.rec.shift();
@@ -1655,7 +1687,7 @@ function rdMore() {
  const r = RD; if (!r) return;
  if (r.n < RD_ROUND) return rdNext();
  const got = r.results.filter(x => x === 2).length;
- show(`<h2>${got >= 6 ? 'Great reading!' : got >= 4 ? 'Nice work!' : 'Good practice!'}</h2><div class="bigchar"><svg viewBox="0 -20 200 320">${A.char(look(P()), 'happy')}</svg></div><p style="font-size:22px">${got} of ${r.results.length} right on the first try</p><p>+${r.coins} coins</p><div class="btns"><button class="big alt" id="rdone">Done</button><button class="big go" id="ragain">Keep reading</button></div>`);
+ show(`<h2>${got >= 6 ? 'Great reading!' : got >= 4 ? 'Nice work!' : 'Good practice!'}</h2><div class="bigchar"><svg viewBox="0 -20 200 320">${A.char(look(P()), 'happy')}</svg></div><p style="font-size:22px">${got} of ${r.results.length} right on the first try</p>${r.proofs ? `<p>\ud83d\udd75\ufe0f You proved ${r.proofs} ${r.proofs === 1 ? 'answer' : 'answers'}!</p>` : ''}<p>+${r.coins} coins</p><div class="btns"><button class="big alt" id="rdone">Done</button><button class="big go" id="ragain">Keep reading</button></div>`);
  $('rdone').onclick = () => { hide(); RD = null; render(); };
  $('ragain').onclick = () => { hide(); rdStart({mode: 'practice'}); };
 }
@@ -1702,10 +1734,15 @@ function readReport(p) {
  const by = {}; rd.log.forEach(x => { const b = by[x.l] || (by[x.l] = {n: 0, ok: 0, h: 0}); b.n++; if (x.ok) b.ok++; if (x.h) b.h++; });
  const date = d => new Date(d).toLocaleDateString();
  const hist = rd.hist.slice(-8).map(h => `<li>${date(h.d)}: ${({check: 'Reading check placed them at', monthly: 'Monthly check: level', up: 'Moved up to', down: 'Stepped back to', grown: 'A grown-up set it to'})[h.why] || 'Level'} ${h.lv + 1}, ${esc(RL[h.lv].n)}</li>`).join('');
+ const HOME = {there: 'Ask "Where does it say that?" and have them point to the sentence.', order: 'After a chapter, ask them to retell it with first, then, last.', word: 'At a new word, ask what the sentences around it suggest before you tell them.', big: 'After a chapter, ask "What was that mostly about?" in one sentence.', infer: 'Ask "How do you know?" about feelings and reasons the book doesn\u2019t say outright.'};
+ const sg = {}; rd.log.slice(-150).forEach(x => { if (!x.g) return; const b = sg[x.g] || (sg[x.g] = {n: 0, ok: 0, pn: 0, pf: 0}); b.n++; if (x.ok) b.ok++; if (x.pf !== undefined) { b.pn++; b.pf += x.pf; } });
+ const sk = Object.keys(sg).filter(k => sg[k].n >= 3), weak = sk.filter(k => sg[k].ok / sg[k].n < .7).sort((a, b) => sg[a].ok / sg[a].n - sg[b].ok / sg[b].n)[0];
+ const strat = sk.length ? `<p style="margin-top:8px"><b>By question type</b> (last 150 story answers, first try):</p><ul>${sk.map(k => { const T = MBRead.TAGS[k], b = sg[k]; return `<li>${T.i} ${esc(T.n)}: <b>${Math.round(b.ok / b.n * 100)}%</b> of ${b.n}${b.pn ? ` · proved ${b.pf} of ${b.pn}` : ''}</li>`; }).join('')}</ul>${weak ? `<p><b>Work on: ${esc(MBRead.TAGS[weak].n)}.</b> At home: ${esc(HOME[weak])}</p>` : sk.length ? '<p>No weak question type right now.</p>' : ''}` : '';
  const nextCheck = rdCheckDue(p) ? '<b>due now</b>' : `in ${Math.ceil((rd.placed + MONTH - Date.now()) / 864e5)} days`;
  return `<div class="rg wide rdrep"><h4>\ud83d\udcd6 Reading</h4>
   <p><b>Reading level ${lv + 1} of ${RL.length}: ${esc(RL[lv].n)}</b> (about ${rdGrade(lv)}). ${esc(RL[lv].tip)}</p>
-  <p>Started at level ${rd.start ? rd.start.lv + 1 : lv + 1}${rd.start ? ` on ${date(rd.start.d)}` : ''}. Last 30 reading answers: <b>${acc}%</b> right on the first try${hl ? ` (+${hl} after a hint)` : ''}. Stories read: ${rd.stories}. Next reading check ${nextCheck}.</p>
+  <p>Started at level ${rd.start ? rd.start.lv + 1 : lv + 1}${rd.start ? ` on ${date(rd.start.d)}` : ''}. Last 30 reading answers: <b>${acc}%</b> right on the first try${hl ? ` (+${hl} after a hint)` : ''}. Stories read: ${rd.stories}. Proofs found: ${rd.proofs}. Next reading check ${nextCheck}.</p>
+  ${strat}
   ${hist ? `<ul>${hist}</ul>` : ''}
   <details><summary style="font-weight:800;min-height:44px;display:flex;align-items:center">Reading level by level</summary><table class="sktab"><tr><th>Level</th><th>Grade</th><th>Answers</th><th>First try</th></tr>${RL.map((L, i) => by[i] ? `<tr><td>${i + 1}. ${esc(L.n)}</td><td>${esc(L.g)}</td><td>${by[i].n}</td><td>${Math.round(by[i].ok / by[i].n * 100)}%</td></tr>` : '').join('')}</table></details>
  </div>`;
@@ -1812,6 +1849,14 @@ function start() {
  drawTop(); drawBadge(); drawScene(); render();
  const p0 = P(); if (p0 && checkDue(p0) && !(p0.snooze > Date.now())) setTimeout(() => { if ($('ov').hidden && !RUN) placeIntro(); }, 700);
 }
+/* Focus mode: while a lesson, game, check or reading round is on screen, the scene, tabs and extra
+   header buttons step aside so only the question is left. Menu brings everything back. */
+function setFocus() {
+ const on = !!P() && ((TAB === 'read' && !!RD) || (TAB === 'math' && MV === 'run' && !!RUN));
+ if (document.body.classList.contains('focus') === on) return;
+ document.body.classList.toggle('focus', on); window.scrollTo(0, 0);
+}
+new MutationObserver(setFocus).observe($('view'), {childList: true});
 window.MBDebug = {get run() { return RUN; }, get read() { return RD; }, get state() { return S; }, get lastAct() { return LAST_ACT; }, celebrate, TROPHIES, UBER, checkTrophies, skillInfo};
 start();
 if ('serviceWorker' in navigator && location.protocol === 'https:' && window.top === window) navigator.serviceWorker.register('sw.js').catch(() => {});

@@ -204,7 +204,11 @@
    ['Sticky Fingers', ['Nora made a peanut butter sandwich.', 'Some peanut butter got on her fingers.', 'She tried to turn a page in her book.', 'The page stuck to her hand!', 'Now Nora washes her hands before she reads.'],
     [['Why did the page stick to her hand?', 'She had peanut butter on her fingers.', 'The book was wet.', 'The page was torn.', 3], ['What does Nora do now before she reads?', 'She washes her hands.', 'She eats a snack.', 'She turns off the light.', 4]]],
    ['The Class Plant', ['Room 5 has a bean plant by the window.', 'Each day, one student gives it water.', 'The plant leans toward the sunny glass.', 'Plants grow toward the light they need.', 'Now it is almost as tall as the window!'],
-    [['Why does the plant lean toward the window?', 'Plants grow toward light.', 'The wind pushes it.', 'Students bend it.', 3], ['How does the class take care of the plant?', 'One student waters it each day.', 'They sing to it.', 'They keep it in the dark.', 1]]]
+    [['Why does the plant lean toward the window?', 'Plants grow toward light.', 'The wind pushes it.', 'Students bend it.', 3], ['How does the class take care of the plant?', 'One student waters it each day.', 'They sing to it.', 'They keep it in the dark.', 1]]],
+   ['The Squeaky Door', ['Every night, the back door squeaked loudly.', 'It woke up baby Rosa every time.', 'Dad put a few drops of oil on the hinges.', 'After that, the door opened without a sound.', 'Rosa slept all night long.'],
+    [['Why did baby Rosa keep waking up?', 'The door squeaked.', 'She was hungry.', 'The dog barked.', 1], ['How did Dad fix the door?', 'He put oil on the hinges.', 'He painted it.', 'He took it off.', 2]]],
+   ['Sand in the Shoes', ['Eli and his mom walked home from the beach.', 'Soon his feet started to hurt.', 'He sat on a bench and took off his shoes.', 'Lots of sand poured out!', 'He shook them out and walked the rest of the way happily.'],
+    [['Why did Eli\u2019s feet hurt?', 'His shoes were full of sand.', 'He stepped on a shell.', 'His shoes were too big.', 3], ['How did Eli fix the problem?', 'He shook the sand out.', 'He bought new shoes.', 'He walked home barefoot.', 4]]]
   ],
   12: [
    ['The Gigantic Pumpkin', ['Aunt Ruth grew a pumpkin in her garden.', 'It got bigger and bigger every week.', 'By fall, it was gigantic.', 'It was so big that four people had to lift it.'],
@@ -220,7 +224,11 @@
    ['The Ancient Tree', ['The oak tree in the park is ancient.', 'It was already big when Grandma was a girl.', 'Some people say it is three hundred years old.', 'Its trunk is wider than a car.'],
     [['What does ancient mean?', 'very old', 'very green', 'very short', 2]]],
    ['Delicious Soup', ['Dad made vegetable soup on a cold night.', 'Everyone asked for a second bowl.', 'Little Teo even licked his spoon.', '"This is delicious!" he said.'],
-    [['What does delicious mean?', 'tastes very good', 'too hot to eat', 'very salty', 2]]]
+    [['What does delicious mean?', 'tastes very good', 'too hot to eat', 'very salty', 2]]],
+   ['A Drowsy Puppy', ['After a long walk, the puppy was drowsy.', 'His eyes kept closing.', 'He yawned a big yawn.', 'Soon he curled up on his bed and fell asleep.'],
+    [['What does drowsy mean?', 'sleepy', 'hungry', 'excited', 3]]],
+   ['A Furious Goose', ['Kim walked too close to the goose\u2019s nest.', 'The goose was furious.', 'It flapped its wings and honked at her.', 'Kim backed away fast.'],
+    [['What does furious mean?', 'very angry', 'very sleepy', 'very happy', 2]]]
   ],
   13: [
    ['Busy Beavers', ['Beavers are great builders.', 'They cut down small trees with their strong front teeth.', 'They stack sticks and mud across a stream to make a dam.', 'The dam makes a pond where the beavers build their home.', 'Their home, called a lodge, keeps them safe and warm.'],
@@ -234,13 +242,17 @@
    ['Bees Help Plants', ['Bees fly from flower to flower to drink nectar.', 'While they drink, yellow pollen sticks to their fuzzy bodies.', 'When they visit the next flower, some pollen falls off.', 'This helps the plants make seeds and fruit.'],
     [['What is this mostly about?', 'How bees help plants', 'How to make honey', 'Why flowers are yellow', 0], ['What sticks to a bee\u2019s body?', 'pollen', 'mud', 'water', 1]]],
    ['Safe on a Bike', ['Riding a bike is fun, but you need to be safe.', 'Always wear a helmet that fits snugly.', 'Ride on the right side of the road.', 'Use hand signals to show which way you will turn.'],
-    [['What is this mostly about?', 'Bike safety', 'How to fix a flat tire', 'Bike races', 0], ['Which side of the road should you ride on?', 'the right side', 'the left side', 'the middle', 2]]]
+    [['What is this mostly about?', 'Bike safety', 'How to fix a flat tire', 'Bike races', 0], ['Which side of the road should you ride on?', 'the right side', 'the left side', 'the middle', 2]]],
+   ['Octopus Tricks', ['Octopuses have clever ways to stay safe.', 'They can change color to match the rocks around them.', 'They can squirt dark ink to hide from enemies.', 'They can even squeeze into tiny cracks.'],
+    [['What is this mostly about?', 'How octopuses stay safe', 'What octopuses eat', 'How big octopuses grow', 0], ['What do octopuses squirt to hide?', 'dark ink', 'water', 'sand', 2]]],
+   ['Kids Can Recycle', ['There are many ways kids can help recycle.', 'They can rinse cans and bottles and put them in the blue bin.', 'They can use both sides of a sheet of paper.', 'They can turn old boxes into toys and forts.'],
+    [['What is this mostly about?', 'Ways kids can recycle', 'How to build a fort', 'Why paper is white', 0], ['Where should rinsed cans go?', 'in the blue bin', 'in the trash', 'in the yard', 1]]]
   ],
   14: [
    ['The Muddy Paw Prints', ['Mom walked into the kitchen and stopped.', 'There were muddy paw prints across the clean floor.', 'They led straight to the couch.', 'Buster was curled up there, wagging his tail.'],
     [['Who made the paw prints?', 'Buster the dog', 'Mom', 'a bird', 3], ['How does Mom probably feel when she sees the floor?', 'upset', 'sleepy', 'excited', 1]]],
    ['The Empty Plate', ['Grandma set a plate of cookies on the table to cool.', 'She went to answer the phone.', 'When she came back, the plate was empty.', 'Liam had chocolate on his chin.'],
-    [['What happened to the cookies?', 'Liam ate them.', 'Grandma threw them away.', 'The dog took them.', 3], ['Why did Grandma leave the cookies?', 'She went to answer the phone.', 'She went to sleep.', 'She went to the store.', 1]]],
+    [['What happened to the cookies?', 'Liam ate them.', 'Grandma threw them away.', 'The dog took them.', 3], ['Why did Grandma leave the cookies?', 'She went to answer the phone.', 'She went to sleep.', 'She went to the store.', 1, 'there']]],
    ['Big Game Day', ['Ruby put on her jersey and laced her cleats.', 'She grabbed her ball and her water bottle.', 'Her stomach felt full of butterflies.', 'Today was the championship.'],
     [['What is Ruby about to do?', 'play in a big soccer game', 'go to the beach', 'take a nap', 0], ['How does Ruby feel?', 'nervous', 'bored', 'angry', 2]]],
    ['The Wet Umbrella', ['Dad came in the front door and shook his umbrella.', 'Water dripped onto the mat.', 'His shoes squeaked as he walked.', 'He hung his coat by the heater.'],
@@ -248,7 +260,11 @@
    ['A New Kid', ['Amir stood by the classroom door holding his backpack tight.', 'He did not know anyone yet.', 'Nadia walked over and smiled.', '"Want to sit with us at lunch?" she asked.', 'Amir\u2019s shoulders relaxed.'],
     [['Why was Amir holding his backpack tight?', 'He was nervous in a new class.', 'It was very heavy.', 'He was cold.', 1], ['How did Amir feel after Nadia talked to him?', 'better and calmer', 'more scared', 'angry', 4]]],
    ['Quiet Mornings', ['Every morning, the house was very quiet until seven.', 'Then the alarm rang down the hall.', 'Feet thumped down the stairs.', 'The smell of toast drifted up from the kitchen.'],
-    [['What happens at seven?', 'The family wakes up.', 'The family goes to bed.', 'School ends.', 1], ['What is someone probably making?', 'breakfast', 'dinner', 'a sandcastle', 3]]]
+    [['What happens at seven?', 'The family wakes up.', 'The family goes to bed.', 'School ends.', 1], ['What is someone probably making?', 'breakfast', 'dinner', 'a sandcastle', 3]]],
+   ['The Bandage', ['Sofia came inside holding her knee.', 'There was a hole in her jeans.', 'Her bike lay on its side in the driveway.', 'Mom got the bandages from the cabinet.'],
+    [['What probably happened to Sofia?', 'She fell off her bike.', 'She got a new bike.', 'She tore her jeans on purpose.', 2], ['Why did Mom get the bandages?', 'Sofia hurt her knee.', 'Mom cut her finger.', 'To put them away.', 0]]],
+   ['Packing Up', ['Grandpa rolled up his sleeping bag.', 'He put a flashlight and a bag of marshmallows in his pack.', 'He checked that the tent poles were in the car.', 'Then he called, "Ready for the woods?"'],
+    [['Where is Grandpa probably going?', 'camping', 'to the store', 'to school', 3], ['What will they probably eat?', 'marshmallows', 'pizza', 'soup', 1]]]
   ],
   15: [
    ['The Science Fair', ['Hana wanted to know which melts faster: ice in the sun or ice in the shade.', 'She put one ice cube on the sunny porch and one under a tree.', 'She checked them every five minutes and wrote down what she saw.', 'After fifteen minutes, the sunny ice cube was gone.', 'The ice cube in the shade was still half there.', 'Hana made a poster with her notes and a chart.', 'At the science fair, she explained that heat from the sun melts ice faster.', 'Her teacher gave her a blue ribbon.'],
@@ -260,16 +276,43 @@
    ['Night Sky', ['On a camping trip, Dev looked up at the dark sky.', 'He had never seen so many stars.', 'In the city, bright lights make most stars hard to see.', 'Out here, there were no streetlights at all.', 'His mom pointed to a group of stars shaped like a big spoon.', '"That is the Big Dipper," she said.', 'Dev decided he wanted a telescope for his birthday.'],
     [['Why could Dev see so many stars?', 'There were no city lights.', 'The stars were closer.', 'He had a telescope.', 3], ['What shape did the Big Dipper look like?', 'a big spoon', 'a star', 'a bear', 4], ['What can you tell about Dev at the end?', 'He wants to learn more about stars.', 'He wants to go home.', 'He is scared of the dark.', 6]]],
    ['The Garden Thief', ['Every morning, more of Mrs. Lopez\u2019s lettuce was missing.', 'The leaves had small bite marks around the edges.', 'One night, she hid by the window with a flashlight.', 'Around midnight, she heard a soft rustle.', 'Her light caught a fluffy rabbit, munching away.', 'The next day, she built a little fence around the garden.', 'She also planted a patch of clover just for the rabbit.'],
-    [['What was eating the lettuce?', 'a rabbit', 'a deer', 'a bird', 4], ['Why did Mrs. Lopez hide by the window?', 'to see who was eating the lettuce', 'to look at the stars', 'to wait for a friend', 2], ['What does the clover patch show about Mrs. Lopez?', 'She is kind to animals.', 'She hates rabbits.', 'She does not like gardening.', 6]]]
+    [['What was eating the lettuce?', 'a rabbit', 'a deer', 'a bird', 4], ['Why did Mrs. Lopez hide by the window?', 'to see who was eating the lettuce', 'to look at the stars', 'to wait for a friend', 2], ['What does the clover patch show about Mrs. Lopez?', 'She is kind to animals.', 'She hates rabbits.', 'She does not like gardening.', 6]]],
+   ['The Class Pet', ['Room 12 got a hamster named Peanut.', 'Every Friday, one student took Peanut home for the weekend.', 'When it was Zara\u2019s turn, she was worried.', 'She had never taken care of a pet before.', 'Her teacher gave her a list: fresh water, food every morning, and a clean cage.', 'Zara checked off every job, and Peanut ran happily on his wheel.', 'On Monday, she brought Peanut back with a drawing of him.', 'Her teacher hung it on the wall.'],
+    [['Why was Zara worried?', 'She had never taken care of a pet.', 'Peanut was sick.', 'She was scared of hamsters.', 3], ['What helped Zara take care of Peanut?', 'a list from her teacher', 'a video', 'her big brother', 4], ['How did Zara probably feel on Monday?', 'proud', 'scared', 'bored', 6]]],
+   ['The Kite Contest', ['The town held a kite contest at the park.', 'Omar built his kite from sticks, paper and string.', 'On the first try, it crashed into the grass.', 'His sister noticed that the tail was too short.', 'They added a long tail made of ribbons.', 'This time, the kite climbed high and stayed steady.', 'Omar did not win, but he got a ribbon for the best homemade kite.'],
+    [['Why did the kite crash at first?', 'The tail was too short.', 'It was too windy.', 'The string broke.', 3], ['What did they add to fix the kite?', 'a longer tail', 'more paper', 'a heavier stick', 4], ['What lesson does this story show?', 'Fixing mistakes can help you do better.', 'You should never fly kites.', 'Winning is the only thing that matters.', 5]]]
   ]
  };
+ /* Reading strategies: every story question says what kind of question it is, so kids learn how to find
+    the answer (look back for one sentence, put clues together, use word clues...), not just whether they got it. */
+ const TAGS = {
+  there: {n: 'Right there', i: '\ud83d\udd0e', tip: 'The answer is right there in one sentence. Look back and find it.', prove: 'Tap the sentence that tells you.',
+   how: 'The answer is written in the story. Strong readers look back to find it. They don\u2019t guess!', ex: ['Tom hung his red hat on the hook by the door.', 'What color is Tom\u2019s hat?', 'red', 'The sentence says "his red hat." Point to the words that tell you.']},
+  order: {n: 'First, next, last', i: '\ud83d\udd22', tip: 'Look for time words like first, then, after that and last.', prove: 'Tap the sentence that tells you.',
+   how: 'Some questions ask when things happened. Time words are your map.', ex: ['First, Mia got a bowl. Then she poured the cereal. Last, she added milk.', 'What did Mia do last?', 'She added milk.', 'Find the time word "last." The answer comes right after it.']},
+  word: {n: 'Word clues', i: '\ud83d\udd24', tip: 'Read the sentences around the word. They give clues to what it means.', prove: 'Tap the sentence with the best clue.',
+   how: 'New word? Don\u2019t panic. The sentences around it leave clues.', ex: ['The puppy was ravenous. He gobbled his food in two seconds and begged for more.', 'What does ravenous mean?', 'very hungry', 'Clues: "gobbled" and "begged for more." A puppy like that is very hungry.']},
+  big: {n: 'Big idea', i: '\ud83c\udf33', tip: 'What are most of the sentences about? Not just one part.', prove: '',
+   how: 'The big idea is what the whole story is mostly about, not one small part.', ex: ['Owls hunt at night. Their big eyes see in the dark. Their soft feathers let them fly without a sound.', 'What is this mostly about?', 'How owls hunt at night', '"Owls have big eyes" is just one part. Most sentences are about hunting at night.']},
+  infer: {n: 'Detective', i: '\ud83d\udd75\ufe0f', tip: 'The story doesn\u2019t say it. Use a clue from the story plus what you already know.', prove: 'Tap the clue that helped you.',
+   how: 'Sometimes the story doesn\u2019t say the answer. Detectives use a clue from the story plus what they already know.', ex: ['Leo\u2019s ice cream dripped down his arm. He had to lick it super fast.', 'Is it hot outside?', 'Yes', 'The story never says "hot." Clue: the ice cream melts fast. What you know: heat melts ice cream. Clue + what you know = hot!']}
+ };
+ function tagOf(level, ask, forced) {
+  if (forced) return forced;
+  if (level === 10) return 'order';
+  if (level === 14) return /mostly about/.test(ask) ? 'big' : 'infer'; // the reading-between-the-lines level
+  if (/mostly about/.test(ask)) return 'big';
+  if (/^What does \w+ mean/.test(ask)) return 'word';
+  if (/probably|show|tell about|feel|lesson|Who made|What happened to|about to|weather/.test(ask)) return 'infer';
+  return 'there';
+ }
  function story(level, passage, Q) {
-  return {level, kind: 'story', say: passage.join(' ') + ' ' + Q.ask, ask: Q.ask, passage,
+  return {level, kind: 'story', tag: tagOf(level, Q.ask, Q.tag), say: passage.join(' ') + ' ' + Q.ask, ask: Q.ask, passage,
    choices: shuffle([Q.a, ...Q.wrong]).map(v => ({v})), a: Q.a, hint: Q.hint};
  }
  function gPassage(level) {
-  const [title, passage, qs] = pick(P[level]), [ask, a, w1, w2, hint] = pick(qs);
-  const q = story(level, passage, {ask, a, wrong: [w1, w2], hint}); q.title = title; return q;
+  const [title, passage, qs] = pick(P[level]), [ask, a, w1, w2, hint, tag] = pick(qs);
+  const q = story(level, passage, {ask, a, wrong: [w1, w2], hint, tag}); q.title = title; return q;
  }
 
  function gen(level) {
@@ -291,5 +334,5 @@
  }
  // For grown-ups: everything the passages say, so they can review it.
  const library = () => Object.keys(P).map(lv => ({lv: +lv, n: L[lv].n, items: P[lv].map(([t, s, qs]) => ({t, s, qs}))}));
- window.MBRead = {L, gen, GRADE_START, library, _lists: {FIRST, RHYME, SIGHT1, SIGHT2, CVC, DIGRAPH, MAGIC, P}};
+ window.MBRead = {L, gen, GRADE_START, library, TAGS, tagOf, _lists: {FIRST, RHYME, SIGHT1, SIGHT2, CVC, DIGRAPH, MAGIC, P}};
 })();
