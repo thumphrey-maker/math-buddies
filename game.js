@@ -31,7 +31,7 @@ function fix(p) { const d = newP(p.name || 'Buddy', p.g || 'boy'); for (const k 
    - A copy is also made once a week. The last 4 copies are kept and can be restored from Grown-ups.
    - Save data that can't be read is copied aside, never thrown away.
    - save() refuses to write fewer players than were there, unless a grown-up deleted one or restored a backup. */
-const APPV = 17;
+const APPV = 18;
 const SNAPS = KEY + '.snaps';
 function snaps() { try { const l = JSON.parse(localStorage.getItem(SNAPS) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
 function snapshot(raw, why, v) {
@@ -726,7 +726,7 @@ function mFeed(el, q, assist) {
 /* Pack a number on the boat with tens (blue sticks) and ones (orange blocks), then check. */
 function mBuild(el, q, assist) {
  const r = RUN; let x = 0, y = 0;
- el.innerHTML = `<div class="boat"><div class="pvrow" id="bset"></div></div><div id="bnum"></div><div class="bbtns"><button class="addt" data-b="t+">+ ten</button><button class="addo" data-b="o+">+ one</button><button class="sub" data-b="t-">\u2212 ten</button><button class="sub" data-b="o-">\u2212 one</button></div><div class="count" id="acnt"></div><div class="btns"><button class="big go" id="mdone">Check!</button></div>`;
+ el.innerHTML = `<div class="sea"><div class="boat"><div class="pvrow" id="bset"></div></div></div><div id="bnum"></div><div class="bbtns"><button class="addt" data-b="t+">+ ten</button><button class="addo" data-b="o+">+ one</button><button class="sub" data-b="t-">\u2212 ten</button><button class="sub" data-b="o-">\u2212 one</button></div><div class="count" id="acnt"></div><div class="btns"><button class="big go" id="mdone">Check!</button></div>`;
  const draw = () => {
   $('bset').innerHTML = `<div class="rods">${Array.from({length: x}, () => rodH(true)).join('')}</div><div class="ones">${Array.from({length: y}, () => oneH(true)).join('')}</div>`;
   $('bnum').innerHTML = assist ? pvLab(x, y) : '';
@@ -842,7 +842,7 @@ function mFort(el, q, assist, space) {
  const W = space ? {box: 'fort space', pile: 'sledp space', empty: 'The shuttle is empty!', gone: 'sent', verb: 'Send', here: 'on the rocket'} : {box: 'fort', pile: 'sledp', empty: 'The sled is empty!', gone: 'melted', verb: 'Melt', here: 'in the fort'};
  const r = RUN, sub = q.t === 'sub', yt = Math.floor(q.y / 10), yo = q.y % 10;
  let ft = Math.floor(q.x / 10), fo = q.x % 10, pt = sub ? 0 : yt, po = sub ? 0 : yo, mt = 0, mo = 0, asked = false;
- el.innerHTML = `<div class="${W.box}" id="fort"></div>${sub ? '' : `<div class="${W.pile}" id="sled"></div>`}<div class="count" id="fcnt"></div><div class="mbtns"><button class="big shb" id="ftrade" hidden>Trade 10 ones for a ten</button><button class="big shb" id="fbreak" hidden>Break a ten into 10 ones</button></div><div id="fch"></div>`;
+ el.innerHTML = `${space ? '<div class="moon" aria-hidden="true"></div>' : ''}<div class="${W.box}" id="fort"></div>${sub ? '' : `<div class="${W.pile}" id="sled"></div>`}<div class="count" id="fcnt"></div><div class="mbtns"><button class="big shb" id="ftrade" hidden>Trade 10 ones for a ten</button><button class="big shb" id="fbreak" hidden>Break a ten into 10 ones</button></div><div id="fch"></div>`;
  const rod = (k, i, cls, lab) => `<button class="rod lit ${cls}" data-k="${k}" data-i="${i}" aria-label="a ten">${lab ? `<span class="lab">${lab}</span>` : ''}${'<i></i>'.repeat(10)}</button>`;
  const one = (k, i, cls, lab) => `<button class="one lit ${cls}" data-k="${k}" data-i="${i}" aria-label="a one">${lab ? `<span class="lab">${lab}</span>` : ''}</button>`;
  const draw = () => {

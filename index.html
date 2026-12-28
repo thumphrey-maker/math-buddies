@@ -192,7 +192,12 @@ header h1{font-size:clamp(28px,4vw,40px);font-weight:800;margin-right:auto;text-
 .mbtns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.big.hopb{background:var(--violet);box-shadow:0 6px 0 #5440c4}
 .birds{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.bird{width:74px;height:62px}.bird svg{width:100%;height:100%}
 .bird.fed svg{animation:soft .5s ease-in-out 2}.bird.fed .beak{fill:#e8413c}
-.boat{width:100%;max-width:540px;border:7px solid #8b5a2b;border-top:0;border-radius:0 0 70px 70px;background:light-dark(#fff8ec,#2a2a35);padding:6px 30px 14px}
+.sea{position:relative;width:100%;max-width:600px;display:flex;justify-content:center;padding:104px 10px 30px;border-radius:0 0 26px 26px;background:linear-gradient(transparent calc(100% - 44px),light-dark(#7fd0f5,#2b6f99) calc(100% - 44px))}
+.sea::after{content:'';position:absolute;left:0;right:0;bottom:44px;height:14px;background:radial-gradient(circle at 12px 14px,light-dark(#7fd0f5,#2b6f99) 11px,transparent 12px) 0 0/24px 14px repeat-x;pointer-events:none}
+.boat{position:relative;width:100%;max-width:540px;border:8px solid #8b5a2b;border-top:0;border-radius:0 0 80px 80px/0 0 60px 60px;padding:6px 30px 14px;z-index:1;
+ background:linear-gradient(light-dark(#fff8ec,#2a2a35),light-dark(#fff8ec,#2a2a35)) padding-box,repeating-linear-gradient(0deg,#8b5a2b 0 6px,#a8733c 6px 8px) border-box;box-shadow:0 -6px 0 #6d431c}
+.boat::before{content:'';position:absolute;left:calc(50% - 4px);bottom:calc(100% + 6px);width:8px;height:96px;border-radius:4px;background:#6d431c}
+.boat::after{content:'';position:absolute;left:calc(50% + 8px);bottom:calc(100% + 14px);width:84px;height:84px;clip-path:polygon(0 0,100% 100%,0 100%);background:linear-gradient(#ffd23f 0 34%,#e8413c 34% 50%,#ffd23f 50% 84%,#e8413c 84%)}
 .mech.m-build .pvrow{min-height:210px;padding-top:8px}
 .node .mk{position:absolute;top:-8px;right:-6px;font-size:24px;line-height:1;pointer-events:none}
 .skillsb.trob{background:linear-gradient(135deg,light-dark(#fff3d6,#3a3320),light-dark(#ffe3b0,#4a3a1a))}
@@ -425,20 +430,28 @@ input[type=text]{font:inherit;font-size:22px;padding:8px 14px;border-radius:16px
 .hchart{display:grid;gap:4px;width:100%;max-width:640px;padding:34px 10px 10px;border-radius:16px;background:light-dark(#e8f3fb,#1d2a3a);box-shadow:inset 0 -5px 0 rgba(0,0,0,.08)}
 .hrow{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
 .hc{position:relative;height:44px;display:grid;place-items:center;border-radius:8px;background:light-dark(#fff,#2a3a4f);font-weight:800;font-size:18px;color:light-dark(#4a5a70,#c9d6e6)}
-.hc.hseen{background:#bfe0ff;color:#0b4f86}.hc.hstart{background:#ffe08a;color:#1b2440}.hc.htrail{background:#c9f0d6;color:#14532d}.hc.hcur{outline:4px solid #5b3fd8;outline-offset:-2px;z-index:1}
+.hc.hseen{background:#bfe0ff;color:#0b4f86}.hc.hstart{background:#ffe08a;color:#1b2440}.hc.htrail{background:#c9f0d6;color:#14532d}.hc.hcur{outline:4px solid #5b3fd8;outline-offset:-2px;z-index:1;justify-items:end;padding-right:5px}
 .hc i{position:absolute;top:1px;right:3px;font-style:normal;font-size:11px;color:#1a7f4a}
-.peng{position:absolute;left:-8px;bottom:calc(100% - 22px);width:32px;height:32px;pointer-events:none;animation:shpop .25s;z-index:2}.peng svg{width:100%;height:100%}
+.peng{position:absolute;left:-4px;bottom:1px;width:42px;height:42px;pointer-events:none;animation:shpop .25s;z-index:2}.peng svg{width:100%;height:100%}
 .hpath.ice .stone{background:light-dark(#eaf6ff,#223247);border-color:#7fb8e6;border-radius:10px}
 .hpath.ice .stone.start{background:#ffe08a;border-color:#e0a800}.hpath.ice .stone.hopped{background:#c9e8ff;border-color:#1e8fd6}
 .bun.sled{width:120px;height:116px}.bun.sled.hop{animation:slide .3s}@keyframes slide{50%{transform:translateX(-50%) rotate(4deg)}}
-.fort{width:100%;max-width:620px;padding:8px 14px 14px;border-radius:26px 26px 12px 12px;background:linear-gradient(light-dark(#eef8ff,#1f3044),light-dark(#d4ecfb,#28405a));border:4px solid #a9d2f0}
+.fort{position:relative;margin-top:24px;width:100%;max-width:620px;padding:8px 14px 14px;border-radius:0 0 12px 12px;background:linear-gradient(light-dark(#eef8ff,#1f3044),light-dark(#d4ecfb,#28405a));border:4px solid #a9d2f0}
 .mech.m-fort .pvrow{min-height:0;padding-top:24px;gap:18px}
-.sledp{width:100%;max-width:620px;min-height:70px;display:grid;place-items:center;padding:6px 12px 16px;border-bottom:10px solid #d8402b;border-radius:0 0 30px 30px;background:light-dark(#fff7f2,#30252a)}
+.fort:not(.space){background-image:linear-gradient(light-dark(rgba(255,255,255,.55),rgba(0,0,0,.2)),light-dark(rgba(255,255,255,.55),rgba(0,0,0,.2))),repeating-linear-gradient(0deg,transparent 0 46px,rgba(169,210,240,.55) 46px 50px),linear-gradient(light-dark(#eef8ff,#1f3044),light-dark(#d4ecfb,#28405a))}
+.fort:not(.space)::before{content:'';position:absolute;left:-4px;right:-4px;top:-30px;height:30px;background:repeating-linear-gradient(90deg,#a9d2f0 0 40px,transparent 40px 64px);-webkit-mask:linear-gradient(#000,#000);pointer-events:none}
+.sledp{position:relative;width:calc(100% - 30px);max-width:600px;min-height:70px;display:grid;place-items:center;padding:6px 12px 10px;margin-bottom:30px;border:5px solid #9a6532;border-radius:16px;background:repeating-linear-gradient(90deg,light-dark(#f6dfb8,#4a3420) 0 46px,light-dark(#ecd0a2,#3e2b1a) 46px 49px)}
+.sledp::after{content:'';position:absolute;left:4%;right:-22px;bottom:-30px;height:20px;border:6px solid #d8402b;border-top:0;border-right:0;border-radius:0 0 0 18px;pointer-events:none}
+.sledp::before{content:'';position:absolute;right:-28px;bottom:-30px;width:28px;height:38px;border:6px solid #d8402b;border-left:0;border-bottom:0;border-radius:0 22px 0 0;pointer-events:none}
 .rod.melt,.one.melt{opacity:.25;border-style:dashed}.rod.melt i{background:transparent}
 .fort .rod,.fort .one,.sledp .rod,.sledp .one{cursor:pointer}
 @media(max-width:560px){.hc{height:38px;font-size:14px;border-radius:6px}.hrow,.hchart{gap:3px}.hchart{padding:6px}.hchart{padding-top:28px}.peng{width:22px;height:22px;left:-6px;bottom:calc(100% - 15px)}.hpath .stone{font-size:15px;border-width:2px;margin:0 1px}.mech.m-fort .rod i{width:20px;height:13px}.mech.m-fort .one{width:32px;height:32px}}
 /* Star Space games */
-.fort.space{background:radial-gradient(circle at 20% 20%,#3a3f8f,#1c1f4a);border-color:#8b7cf6}.fort.space .mute{color:#dfe3ff}
+.fort.space{width:calc(100% - 110px);margin:14px 70px 18px 40px;background:radial-gradient(circle at 20% 20%,#3a3f8f,#1c1f4a);border:8px solid #dfe3ff;border-radius:40px 24px 24px 40px;box-shadow:0 0 0 3px #8b7cf6}.fort.space .mute{color:#dfe3ff}
+.fort.space::after{content:'';position:absolute;left:calc(100% + 5px);top:-11px;bottom:-11px;width:70px;clip-path:polygon(0 0,100% 50%,0 100%);background:linear-gradient(90deg,#e8413c,#ff6b5e);pointer-events:none}
+.fort.space::before{content:'';position:absolute;right:calc(100% + 2px);top:-26px;bottom:-26px;width:44px;clip-path:polygon(100% 16%,0 0,30% 34%,100% 38%,100% 62%,30% 66%,0 100%,100% 84%);background:#e8413c;pointer-events:none}
+.moon{align-self:flex-end;width:56px;height:56px;margin:0 6px -10px 0;border-radius:50%;background:radial-gradient(circle at 34% 38%,#d9d4c1 0 7px,transparent 8px),radial-gradient(circle at 64% 64%,#d9d4c1 0 9px,transparent 10px),radial-gradient(circle at 66% 30%,#d9d4c1 0 4px,transparent 5px),#f2efe1;box-shadow:0 0 0 3px #fff8,0 0 18px #fff6}
+.fort.space .melt{transform:translate(18px,-14px) scale(.9);transition:transform .35s,opacity .35s}
 .sledp.space{background:light-dark(#eef2ff,#262a55);border-bottom-color:#8b7cf6}
 .fleet{width:100%;max-width:640px;min-height:80px;display:flex;flex-direction:column;align-items:center;gap:16px;padding:20px 12px 12px;border-radius:20px;background:radial-gradient(circle at 30% 10%,#3a3f8f,#14163a)}
 .fleet .mute{color:#dfe3ff;align-self:center;margin:auto}
