@@ -315,6 +315,93 @@
   const q = story(level, passage, {ask, a, wrong: [w1, w2], hint, tag}); q.title = title; return q;
  }
 
+ /* ---------- lessons: one per level ----------
+   Each: goal (what you'll learn), steps (teach with a picture or example), tip (the one thing to remember).
+   show kinds: pics [[emoji, word]], words [list, highlight indexes], tiles [[letters], highlight indexes], story {s, hl, q, a}.
+   Phonics lessons teach with pictures and whole words, never single letter sounds (the iPad voice says those wrong). */
+ const LESSONS = [
+  {goal: 'Every letter has a big shape and a small shape.', tip: 'Big A and small a are the same letter.', steps: [
+   {t: ['Every letter comes in two sizes: big and small.', 'They have the same name.'], show: {words: ['A a', 'B b', 'M m', 'T t']}},
+   {t: ['Some big and small letters look a lot alike.'], show: {words: ['C c', 'O o', 'S s', 'W w']}},
+   {t: ['Some look very different. Learn these pairs by heart.'], show: {words: ['G g', 'R r', 'E e', 'Q q']}},
+   {t: ['Watch out for b and d!', 'b: the tall line comes first. d: the round part comes first.'], show: {words: ['b', 'd'], hl: [0]}}]},
+  {goal: 'Words start with a sound. Listen for the very first one.', tip: 'Say the word slowly and listen to the start.', steps: [
+   {t: ['Say this word slowly: sun.', 'Listen to the very start of it.'], show: {pics: [['\u2600\uFE0F', 'sun']]}},
+   {t: ['These all start with the same sound as sun.'], show: {pics: [['\u2600\uFE0F', 'sun'], ['\u{1F9E6}', 'sock'], ['\u{1F40D}', 'snake']]}},
+   {t: ['These start with a different sound. Sun and moon do not start the same.'], show: {pics: [['\u2600\uFE0F', 'sun'], ['\u{1F319}', 'moon']]}},
+   {t: ['Tip: only listen to the start. The rest of the word does not matter.'], show: {pics: [['\u{1F41F}', 'fish'], ['\u{1F98A}', 'fox']]}}]},
+  {goal: 'Rhyming words sound the same at the end.', tip: 'Listen to the end of the words, not the start.', steps: [
+   {t: ['Cat, hat, bat. Hear how they end the same?', 'They rhyme!'], show: {pics: [['\u{1F431}', 'cat'], ['\u{1F3A9}', 'hat'], ['\u{1F987}', 'bat']]}},
+   {t: ['Only the first part changes. The end stays the same.'], show: {tiles: [[['c', 'at'], 1], [['h', 'at'], 1], [['b', 'at'], 1]]}},
+   {t: ['Cat and dog do not rhyme. Their ends sound different.'], show: {pics: [['\u{1F431}', 'cat'], ['\u{1F436}', 'dog']]}},
+   {t: ['More rhymes: moon and spoon, bee and tree.'], show: {pics: [['\u{1F319}', 'moon'], ['\u{1F944}', 'spoon'], ['\u{1F41D}', 'bee'], ['\u{1F333}', 'tree']]}}]},
+  {goal: 'Some words are everywhere. We learn them by sight.', tip: 'Look at the first letter, then check the whole word.', steps: [
+   {t: ['These words show up in almost every book.', 'Readers know them right away, like a friend\u2019s face.'], show: {words: ['the', 'and', 'is', 'to', 'see']}},
+   {t: ['Find the word "the" in this sentence.'], show: {words: ['The', 'dog', 'is', 'in', 'the', 'car.'], hl: [0, 4]}},
+   {t: ['Careful! Some sight words look alike. Check every letter.'], show: {words: ['it', 'is', 'in', 'I']}},
+   {t: ['Tap the speaker, listen, then find the word that matches.'], show: {words: ['can', 'see', 'go', 'up']}}]},
+  {goal: 'Read short words by blending each letter.', tip: 'Check every letter, not just the first one.', steps: [
+   {t: ['Short words have three letters.', 'Say each part, then push them together: c, a, t makes cat.'], show: {tiles: [[['c', 'a', 't'], -1]], pics: [['\u{1F431}', 'cat']]}},
+   {t: ['Change the middle letter, and you get a new word!'], show: {tiles: [[['c', 'a', 't'], 1], [['c', 'o', 't'], 1], [['c', 'u', 't'], 1]]}},
+   {t: ['Change the last letter: cap, cat, can.'], show: {tiles: [[['c', 'a', 'p'], 2], [['c', 'a', 't'], 2], [['c', 'a', 'n'], 2]]}},
+   {t: ['So never guess from the first letter. Read all three!'], show: {pics: [['\u{1F436}', 'dog']], words: ['dig', 'dog', 'dot'], hl: [1]}}]},
+  {goal: 'Learn more sight words, including tricky ones.', tip: 'Tricky words don\u2019t sound like they look. Remember them!', steps: [
+   {t: ['These words are tricky: you can\u2019t sound them out.', 'We just remember them.'], show: {words: ['was', 'they', 'have', 'said', 'what']}},
+   {t: ['"was" looks like it should rhyme with "has", but it doesn\u2019t.'], show: {words: ['was'], hl: [0]}},
+   {t: ['Some look alike: where and were, then and them. Check the end!'], show: {words: ['where', 'were', 'then', 'them']}},
+   {t: ['Find the tricky words in this sentence.'], show: {words: ['They', 'said', 'it', 'was', 'fun.'], hl: [0, 1, 3]}}]},
+  {goal: 'Two letters can team up to make one new sound.', tip: 'sh, ch, th and wh are teams. Read them together.', steps: [
+   {t: ['s and h team up to make a new sound: sh, like in ship.'], show: {tiles: [[['sh', 'i', 'p'], 0]], pics: [['\u{1F6A2}', 'ship']]}},
+   {t: ['c and h make ch, like in chick.'], show: {tiles: [[['ch', 'i', 'ck'], 0]], pics: [['\u{1F424}', 'chick']]}},
+   {t: ['t and h make th, like in three. w and h make wh, like in whale.'], show: {pics: [['3\uFE0F\u20E3', 'three'], ['\u{1F433}', 'whale']]}},
+   {t: ['The team can be at the end too: fish, bath, peach.'], show: {tiles: [[['fi', 'sh'], 1], [['ba', 'th'], 1], [['pea', 'ch'], 1]]}}]},
+  {goal: 'Read a whole sentence and check it makes sense.', tip: 'Check who it is AND what they have.', steps: [
+   {t: ['A sentence tells a whole idea.', 'It starts with a big letter and ends with a dot.'], show: {words: ['The', 'cat', 'has', 'a', 'hat.'], hl: [0, 4]}},
+   {t: ['Who is it? The cat.', 'What does it have? A hat.'], show: {pics: [['\u{1F431}', 'the cat'], ['\u{1F3A9}', 'a hat']]}},
+   {t: ['If one part is wrong, the whole sentence is wrong.', 'This picture shows a dog, not a cat.'], show: {pics: [['\u{1F436}', 'dog'], ['\u{1F3A9}', 'hat']], words: ['The cat has a hat.', 'The dog has a hat.'], hl: [1]}},
+   {t: ['Read every word before you choose.'], show: {words: ['The', 'frog', 'has', 'a', 'drum.']}}]},
+  {goal: 'A silent e at the end changes the word.', tip: 'See an e at the end? The vowel says its name.', steps: [
+   {t: ['Add an e to the end of kit. Now it says kite!', 'The e is silent. It doesn\u2019t make a sound.'], show: {tiles: [[['k', 'i', 't'], -1], [['k', 'i', 't', 'e'], 3]], pics: [['\u{1FA81}', 'kite']]}},
+   {t: ['The silent e makes the vowel say its own name.'], show: {words: ['cub \u2192 cube', 'cap \u2192 cape', 'not \u2192 note']}},
+   {t: ['So look at the end of the word before you read it.'], show: {pics: [['\u{1F6B2}', 'bike']], words: ['bik', 'bike'], hl: [1]}},
+   {t: ['More magic e words: cake, bone, five, smile.'], show: {pics: [['\u{1F382}', 'cake'], ['\u{1F9B4}', 'bone'], ['5\uFE0F\u20E3', 'five'], ['\u{1F60A}', 'smile']]}}]},
+  {goal: 'Answer who, what and where questions about a story.', tip: 'Look back in the story. Don\u2019t guess!', steps: [
+   {t: ['Question words tell you what to look for.'], show: {words: ['Who = a person or animal', 'What = a thing', 'Where = a place']}},
+   {t: ['Read the story. Then look back to find the answer.'], show: {story: {s: ['Ana has a green kite.', 'She flies it at the beach.'], hl: 1, q: 'Where does Ana fly the kite?', a: 'at the beach'}}},
+   {t: ['A who question: find the name.'], show: {story: {s: ['Ana has a green kite.', 'She flies it at the beach.'], hl: 0, q: 'Who has a kite?', a: 'Ana'}}},
+   {t: ['If you aren\u2019t sure, read the story again. Strong readers do that all the time.'], show: {words: ['\ud83d\udd0e Look back', '\u270B Point to it', '\u2705 Then answer']}}]},
+  {goal: 'Tell what happened first, next and last.', tip: 'Time words are your map: first, then, after that, last.', steps: [
+   {t: ['Stories happen in order, like steps.', 'Time words tell you the order.'], show: {words: ['First', 'Next', 'Then', 'After that', 'Last']}},
+   {t: ['Find the time words in this story.'], show: {story: {s: ['First, Jo got a cup.', 'Then she poured the juice.', 'Last, she drank it all.'], hl: 2, q: 'What did Jo do last?', a: 'She drank it all.'}}},
+   {t: ['"Right after" means the very next step.'], show: {story: {s: ['First, Jo got a cup.', 'Then she poured the juice.', 'Last, she drank it all.'], hl: 1, q: 'What did Jo do right after she got a cup?', a: 'She poured the juice.'}}},
+   {t: ['Some stories have no time words. Then the order of the sentences is the order things happened.'], show: {words: ['1st sentence', '2nd sentence', '3rd sentence']}}]},
+  {goal: 'Answer why and how questions.', tip: 'Why asks for a reason. How asks the way it happened.', steps: [
+   {t: ['A why question asks for a reason.', 'Look for clue words like because and so.'], show: {story: {s: ['It was cold, so Ben put on his coat.'], hl: 0, q: 'Why did Ben put on his coat?', a: 'It was cold.'}}},
+   {t: ['A how question asks the way something was done.'], show: {story: {s: ['Mila\u2019s tower kept falling.', 'She put the big blocks on the bottom.', 'Then it stood up tall.'], hl: 1, q: 'How did Mila fix her tower?', a: 'She put the big blocks on the bottom.'}}},
+   {t: ['The reason can be in a different sentence than the thing that happened. Look before and after.'], show: {words: ['What happened?', '\u2192', 'Why? Look nearby.']}},
+   {t: ['Check your answer: does it really answer why or how?'], show: {words: ['\u2705 because it was cold', '\u274C a blue coat'], hl: [0]}}]},
+  {goal: 'Figure out a new word from the words around it.', tip: 'Use the clues, then try your answer in the sentence.', steps: [
+   {t: ['Meeting a new word is normal. Don\u2019t skip it!', 'The sentences around it leave clues.'], show: {story: {s: ['The puppy was ravenous.', 'He gobbled his food in two seconds and begged for more.'], hl: 1, q: 'What does ravenous mean?', a: 'very hungry'}}},
+   {t: ['Find the clue words: gobbled, begged for more.', 'A puppy like that is very hungry.'], show: {words: ['gobbled', 'begged for more'], hl: [0, 1]}},
+   {t: ['Now test it: put your answer in place of the word.', '"The puppy was very hungry." That makes sense!'], show: {words: ['The puppy was very hungry. \u2705', 'The puppy was very sleepy. \u274C'], hl: [0]}},
+   {t: ['Clues can come before or after the new word.'], show: {words: ['\u2190 clues', 'new word', 'clues \u2192'], hl: [1]}}]},
+  {goal: 'Find the big idea: what a story is mostly about.', tip: 'The big idea fits most of the sentences, not just one.', steps: [
+   {t: ['Every story has small details and one big idea.'], show: {story: {s: ['Owls hunt at night.', 'Their big eyes see in the dark.', 'Their soft feathers let them fly without a sound.'], hl: 0, q: 'What is this mostly about?', a: 'How owls hunt at night'}}},
+   {t: ['"Owls have big eyes" is only one detail. It\u2019s too small.', '"Birds" is too big. The story is only about owls.'], show: {words: ['Too small: owls have big eyes', 'Just right: how owls hunt at night', 'Too big: birds'], hl: [1]}},
+   {t: ['Hint: the title and the first sentence often tell the big idea.'], show: {words: ['Title', 'First sentence'], hl: [0, 1]}},
+   {t: ['Check: does your answer fit most of the sentences?', 'If it only fits one, keep looking.'], show: {words: ['\u2705 fits most sentences', '\u274C fits only one']}}]},
+  {goal: 'Be a reading detective: figure out what the story doesn\u2019t say.', tip: 'A clue from the story + what you know = the answer.', steps: [
+   {t: ['Sometimes the story doesn\u2019t tell you everything.', 'You figure it out from clues.'], show: {story: {s: ['Leo\u2019s ice cream dripped down his arm.', 'He had to lick it super fast.'], hl: 0, q: 'Is it hot outside?', a: 'Yes'}}},
+   {t: ['Clue: the ice cream melts fast.', 'What you know: heat melts ice cream.', 'Clue + what you know = it\u2019s hot!'], show: {words: ['\ud83d\udd0d Clue', '+', '\ud83e\udde0 What I know', '=', '\ud83d\udca1 Answer']}},
+   {t: ['To figure out feelings, look at what people do and say.'], show: {story: {s: ['Kai slammed the door.', 'He crossed his arms and would not talk.'], hl: 0, q: 'How does Kai feel?', a: 'angry'}}},
+   {t: ['Always ask yourself: how do I know?', 'If you can point to a clue, you\u2019re doing detective work.'], show: {words: ['How do I know?'], hl: [0]}}]},
+  {goal: 'Use all your reading tools on longer stories.', tip: 'Read the question first, then find the part of the story that matches.', steps: [
+   {t: ['Longer stories have more details. That\u2019s okay!', 'Read the question first so you know what to look for.'], show: {words: ['1. Read the question', '2. Read the story', '3. Find the part that matches']}},
+   {t: ['Then decide what kind of question it is.'], show: {words: ['\ud83d\udd0e Right there', '\ud83d\udd75\ufe0f Detective', '\ud83d\udd24 Word clues', '\ud83c\udf33 Big idea']}},
+   {t: ['Right there? Find the sentence.', 'Detective? Find a clue and add what you know.', 'Big idea? Think about the whole story.'], show: {words: ['\ud83d\udd0e find it', '\ud83d\udd75\ufe0f clue + me', '\ud83c\udf33 whole story']}},
+   {t: ['Stories often show a problem, then how it gets solved.', 'Finding the problem and the fix helps you understand it.'], show: {words: ['Problem', '\u2192', 'What they try', '\u2192', 'How it ends']}}]}
+ ];
+
  function gen(level) {
   level = Math.max(0, Math.min(L.length - 1, level | 0));
   switch (level) {
@@ -334,5 +421,5 @@
  }
  // For grown-ups: everything the passages say, so they can review it.
  const library = () => Object.keys(P).map(lv => ({lv: +lv, n: L[lv].n, items: P[lv].map(([t, s, qs]) => ({t, s, qs}))}));
- window.MBRead = {L, gen, GRADE_START, library, TAGS, tagOf, _lists: {FIRST, RHYME, SIGHT1, SIGHT2, CVC, DIGRAPH, MAGIC, P}};
+ window.MBRead = {L, gen, GRADE_START, library, TAGS, tagOf, LESSONS, _lists: {FIRST, RHYME, SIGHT1, SIGHT2, CVC, DIGRAPH, MAGIC, P}};
 })();

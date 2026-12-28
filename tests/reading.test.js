@@ -21,7 +21,7 @@ const SAVE = {lv: 2, appv: 18, cur: 'p1', mute: true, bkNag: now, ps: [kid('p1',
   await pg.goto(URL); await pg.waitForTimeout(600);
   const W = ms => pg.waitForTimeout(ms), tap = s => pg.click(s, {force: true});
   const st = () => pg.evaluate(() => JSON.parse(JSON.stringify(MBDebug.state.ps)));
-  const rd = () => pg.evaluate(() => { const r = MBDebug.read; return r && JSON.parse(JSON.stringify({mode: r.mode, level: r.level, q: r.q, n: r.n, attempt: r.attempt, done: r.done, lock: r.lock, results: r.results, wrong: r.wrong})); });
+  const rd = () => pg.evaluate(() => { const r = MBDebug.read; return r && JSON.parse(JSON.stringify({mode: r.mode, level: r.level, q: r.q, n: r.n, attempt: r.attempt, done: r.done, lock: r.lock, results: r.results, wrong: r.wrong, phase: r.phase})); });
   const clearPops = async () => { for (let i = 0; i < 25 && await pg.evaluate(() => !document.getElementById('ov').hidden && !!document.querySelector('#box #tl, #box #okb, #box #ok, #box .tro button')); i++) { await pg.evaluate(() => (document.querySelector('#box #tl') || document.querySelector('#box #okb') || document.querySelector('#box #ok') || document.querySelector('#box button:last-child')).click()); await W(250); } };
   // answer: 'right', 'wrong', or a function of the question
   const answer = async how => {
@@ -40,6 +40,20 @@ const SAVE = {lv: 2, appv: 18, cur: 'p1', mute: true, bkNag: now, ps: [kid('p1',
    ok(best ? c1 === c0 + 1 : c1 === c0, `${label}: proof ${best ? 'best sentence +1 coin' : 'other sentence costs nothing'}`);
    ok(await pg.$(`.ps.pf`), `${label}: proof sentence shown in green`); if (best) proofs++; };
   let hows = [];
+  // Lesson: step through, try one, then answer the check with a plan ('right' / 'miss' = wrong twice)
+  const lesson = async (plan, shot) => {
+   for (let i = 0; i < 6 && await pg.$('#lnext'); i++) { if (i === 0 && shot) await pg.screenshot({path: `/tmp/claude-0/s/853177765336/scratchpad/read-${label}-${shot}.png`}); await tap('#lnext'); await W(250); }
+   let r = await waitQ(); ok(r && r.mode === 'lesson' && r.phase === 'try', `${label}: lesson try-one question`);
+   await answer('right'); await W(1500);
+   ok(await pop('lcgo'), `${label}: check intro shown`); await tap('#box #lcgo'); await W(300);
+   let rem = 0;
+   for (const h of plan) {
+    r = await waitQ(r.n);
+    if (h === 'right') { await answer('right'); await W(1500); }
+    else { await answer('wrong'); await W(150); await answer('wrong'); await W(300); await tap('#rdnext'); await W(400); if (await pop('lrem')) { rem++; await tap('#box #lrem'); await W(300); } }
+   }
+   await W(400); return rem;
+  };
   const waitQ = async n => { for (let i = 0; i < 40; i++) { if (await pop('howok')) { hows.push(await pg.$eval('#box h2', e => e.textContent)); if (hows.length === 1) await pg.screenshot({path: `/tmp/claude-0/s/853177765336/scratchpad/read-${label}-how.png`}); await tap('#box #howok'); await W(250); } const r = await rd(); if (r && r.q && !r.lock && r.n !== n) return r; await W(100); } return rd(); };
 
   // --- old save opens fine, nothing lost ---
@@ -112,6 +126,24 @@ const SAVE = {lv: 2, appv: 18, cur: 'p1', mute: true, bkNag: now, ps: [kid('p1',
   await tap('#rdback'); await W(300);
   ok(await pg.$('#rdgo'), `${label}: back to the reading menu`);
   ok(!(await pg.evaluate(() => document.body.classList.contains('focus'))) && await pg.isVisible('.tabs'), `${label}: Menu brings scene and tabs back`);
+  // --- lessons: the menu suggests the lesson for their level first ---
+  ok(await pg.$('#rdles') && await pg.$('#rdlist'), `${label}: next step is the lesson, lessons list offered`);
+  let lv0 = (await st())[0].rd.level, c0 = (await st())[0].coins;
+  await tap('#rdles'); await W(400);
+  ok(await pg.evaluate(() => document.body.classList.contains('focus')) && await pg.$('.lgoal') && await pg.$('.lshow'), `${label}: lesson shows its goal and an example`);
+  const steps = await pg.$$eval('.lprog .dots i', e => e.length); ok(steps === 5, `${label}: 4 steps plus the check (${steps})`);
+  let rem = await lesson(['right', 'right', 'miss', 'right', 'right'], 'lesson');
+  ok(rem === 1, `${label}: a miss in the check brings back the example (${rem})`);
+  ps = await st(); ok(ps[0].rd.les[lv0] === 2, `${label}: lesson finished with 2 stars (${JSON.stringify(ps[0].rd.les)})`);
+  ok(ps[0].coins >= c0 + 10, `${label}: finishing bonus paid`);
+  ok(await pop('lread') && /Lesson complete/.test(await pg.$eval('#box h2', e => e.textContent)), `${label}: lesson complete card`);
+  await pg.screenshot({path: `/tmp/claude-0/s/853177765336/scratchpad/read-${label}-done.png`});
+  await tap('#box #lend'); await W(400);
+  ok(await pg.$('.lcard.done'), `${label}: lessons list marks it done`);
+  ok(ps[0].alerts.some(a => /finished the lesson/.test(a.txt)), `${label}: grown-ups told about the lesson`);
+  await pg.screenshot({path: `/tmp/claude-0/s/853177765336/scratchpad/read-${label}-list.png`, fullPage: true});
+  await tap('#rlback'); await W(300);
+  ok(await pg.$('.go-next#rdgo') && !(await pg.$('#rdles')), `${label}: with the lesson done, next step is reading`);
 
   // --- younger kid: K check, picture and sound questions ---
   await pg.evaluate(() => { MBDebug.state.cur = 'p2'; }); await tap('[data-tab="math"]'); await W(200); await tap('[data-tab="read"]'); await W(400);
@@ -128,6 +160,14 @@ const SAVE = {lv: 2, appv: 18, cur: 'p1', mute: true, bkNag: now, ps: [kid('p1',
   ps = await st(); if (ps[1].rd.level !== 2) console.log('DEBUG', JSON.stringify(ps[1].rd.rec), JSON.stringify(await rd()).slice(0, 300), ps[1].rd.log.length);
   ok(ps[1].rd.level === 2, `${label}: struggling reader stepped back one level (now ${ps[1].rd.level + 1})`);
   ok(ps[1].alerts.some(a => a.type === 'down' && /Reading/.test(a.txt)), `${label}: grown-ups told about the step back`);
+  // --- a lesson not passed: no star, offered again ---
+  if (await pg.$('#rdback')) { await tap('#rdback'); await W(300); }
+  await clearPops();
+  const leoLv = (await st())[1].rd.level;
+  await tap('#rdles'); await W(400);
+  rem = await lesson(['miss', 'miss', 'right', 'miss', 'right'], label === 'iPad' ? 'phonics' : '');
+  ps = await st(); ok(!ps[1].rd.les[leoLv] && await pop('lagain'), `${label}: 2 of 5 is not passed, Learn it again offered`);
+  await tap('#box #lend'); await W(300);
   // --- grown-ups report shows reading for both kids, and the story library ---
   if (await pg.$('#rdback')) await tap('#rdback'); await W(200); await clearPops();
   await pg.focus('#par'); await pg.keyboard.press('Enter'); await W(300);
@@ -136,6 +176,7 @@ const SAVE = {lv: 2, appv: 18, cur: 'p1', mute: true, bkNag: now, ps: [kid('p1',
   const rep = await pg.evaluate(() => document.getElementById('box').innerText);
   ok((rep.match(/Reading level \d+ of 16/g) || []).length === 2, `${label}: report shows both reading levels`);
   ok(/Started at level 15/.test(rep), `${label}: report shows the starting point`);
+  ok(/Reading lessons finished: 1 of 16/.test(rep) && /Reading lessons finished: 0 of 16/.test(rep), `${label}: report shows lessons finished`);
   ok(/By question type/.test(rep) && /Detective|Right there|Big idea|Word clues/.test(rep), `${label}: report breaks down question types`);
   ok(/Read every story/.test(rep) && /The Lighthouse Keeper|Lighthouse Keeper/.test(await pg.evaluate(() => document.getElementById('box').textContent)), `${label}: story library listed for review`);
   ok(await pg.$('[data-a="rplace"]') && await pg.$('[data-a="rdn"]') && await pg.$('[data-a="rup"]'), `${label}: grown-up reading buttons`);

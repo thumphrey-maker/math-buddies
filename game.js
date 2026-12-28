@@ -22,7 +22,7 @@ function newP(name, g, skin = 0, hair = 0, hc = 0, eye = 0) {
  return {id: 'p' + Date.now() + R(100, 999), name, g, skin, hair, hc, eye, coins: 10, level: 0, rec: [], fast: 0, retry: [],
   eq: {top: girl ? 't-pink' : 't-blue', bottom: 'b-jeans', dress: girl ? 'd-sun' : null, shoes: 's-white', head: null, face: null, neck: null, back: null, hand: null, pet: null, bg: 'meadow', house: null},
   deco: [], cheer: 'mix', owned: FREE.slice(), total: 0, right: 0, streak: 0, best: 0, log: [], lessons: {}, trial: {}, adv: {}, mast: {}, known: {}, sst: {}, alerts: [], placed: 0, weak: {}, snooze: 0, taught: {}, ups: 0, tro: {}, troQ: [], cnt: {p: 0, l: 0, t: 0, a: 0}, fresh: [], tst: 0, tbest: 0, reps: {}, day: {d: '', n: 0, open: false}, auto: false,
-  rd: {level: 0, placed: 0, start: null, log: [], rec: [], hist: [], titles: [], stories: 0, best: 0, proofs: 0, tags: {}}};
+  rd: {level: 0, placed: 0, start: null, log: [], rec: [], hist: [], titles: [], stories: 0, best: 0, proofs: 0, tags: {}, les: {}}};
 }
 function fix(p) { const d = newP(p.name || 'Buddy', p.g || 'boy'); for (const k in d) if (p[k] === undefined) p[k] = d[k]; p.eq = Object.assign({}, d.eq, p.eq); FREE.forEach(k => p.owned.includes(k) || p.owned.push(k)); if (p.level >= M.L.length) p.level = M.L.length - 1;
  p.rd = Object.assign({}, d.rd, p.rd && typeof p.rd === 'object' ? p.rd : {}); ['log', 'rec', 'hist', 'titles'].forEach(k => { if (!Array.isArray(p.rd[k])) p.rd[k] = []; }); p.rd.level = Math.max(0, Math.min(MBRead.L.length - 1, +p.rd.level | 0)); }
@@ -1522,7 +1522,7 @@ function report(p) {
    with an easier review now and then. 8 of the last 10 right on the first try moves up; 1 or fewer of the last 6 (or 3 of
    the last 8) steps back one level and tells the grown-ups. A miss gets a hint and one more try. */
 const RL = MBRead.L, RD_GOAL = 8, RD_ROUND = 8;
-let RD = null;
+let RD = null, RDV = 'menu'; // RDV: which reading screen shows when no round is running (menu or lessons)
 function rdOf(p) { return p.rd; }
 function rdCheckDue(p) { return p.rd.placed && Date.now() - p.rd.placed > MONTH; }
 function rdHist(p, lv, why) { p.rd.hist.push({d: Date.now(), lv, why}); if (p.rd.hist.length > 80) p.rd.hist.splice(0, p.rd.hist.length - 80); }
@@ -1531,7 +1531,8 @@ function rdProgress(p) { const r = p.rd.rec.slice(-10); return {got: r.filter(x 
 function renderRead() {
  const p = P(); if (!p) return;
  enter('read:' + (RD ? 'run' : 'menu'));
- if (RD) return renderReadQ();
+ if (RD) return RD.phase === 'learn' ? renderReadLearn() : renderReadQ();
+ if (RDV === 'lessons' && p.rd.placed) return renderReadLessons();
  const rd = p.rd, lv = rd.level, pr = rdProgress(p), due = rdCheckDue(p);
  if (!rd.placed) {
   $('view').innerHTML = `<div class="next rd-start"><div class="row"><span class="tag">Reading</span><b>Let's find your reading level!</b></div>
@@ -1540,13 +1541,17 @@ function renderRead() {
   $('rdplace').onclick = () => rdPickGrade();
   return;
  }
- const top = lv >= RL.length - 1;
+ const top = lv >= RL.length - 1, needLes = !rd.les[lv];
  $('view').innerHTML = `<div class="next"><div class="row"><span class="tag">Reading level ${lv + 1}</span><b>${esc(RL[lv].n)}</b></div>
   ${top ? '<p style="margin:0">Top reading level! Keep reading to stay sharp.</p>' : `<div class="rd-prog" aria-label="${pr.got} of ${RD_GOAL} right to move up"><div class="bar"><span style="width:${Math.min(100, pr.got / RD_GOAL * 100)}%"></span></div><span>${pr.got} of ${RD_GOAL} right to reach level ${lv + 2}</span></div>`}
-  <button class="go-next" id="rdgo"><span class="play" aria-hidden="true"></span><span class="gt"><span>Your next step</span><b>Read now</b><span>${RD_ROUND} questions at your level</span></span><span class="gic" aria-hidden="true">\ud83d\udcd6</span></button></div>
+  ${needLes ? `<button class="go-next" id="rdles"><span class="play" aria-hidden="true"></span><span class="gt"><span>Your next step</span><b>Lesson: ${esc(RL[lv].n)}</b><span>Learn it, then pass the check for a star</span></span><span class="gic" aria-hidden="true">\ud83c\udf93</span></button>` : `<button class="go-next" id="rdgo"><span class="play" aria-hidden="true"></span><span class="gt"><span>Your next step</span><b>Read now</b><span>${RD_ROUND} questions at your level</span></span><span class="gic" aria-hidden="true">\ud83d\udcd6</span></button>`}</div>
+  ${needLes ? `<button class="skillsb" id="rdgo"><b>Read now</b><span>${RD_ROUND} questions at your level</span></button>` : ''}
+  <button class="skillsb" id="rdlist"><b>Reading lessons</b><span>${Object.keys(rd.les).length} of ${RL.length} done</span></button>
   ${due ? '<button class="skillsb" id="rdcheck"><b>Monthly reading check</b><span>See how much you have grown!</span></button>' : ''}
   <div class="rd-stats"><span><b>${rd.log.length}</b> reading answers</span><span><b>${rd.stories}</b> stories read</span><span>\ud83d\udd75\ufe0f <b>${rd.proofs}</b> proofs found</span><span>Best streak: <b>${rd.best}</b></span></div>`;
  $('rdgo').onclick = () => rdStart({mode: 'practice'});
+ if ($('rdles')) $('rdles').onclick = () => rdStart({mode: 'lesson', level: lv});
+ $('rdlist').onclick = () => { RDV = 'lessons'; render(); };
  if ($('rdcheck')) $('rdcheck').onclick = () => { const from = Math.max(0, lv - 1); rdStart({mode: 'place', level: from, from, monthly: true, was: lv}); };
 }
 function rdPickGrade() {
@@ -1558,6 +1563,7 @@ function rdPickGrade() {
 }
 function rdStart(o) {
  RD = Object.assign({level: P().rd.level, n: 0, results: [], coins: 0, tries: 0, good: 0, asked: 0, streak: 0}, o);
+ if (RD.mode === 'lesson') { Object.assign(RD, {phase: 'learn', step: 0, seen: 0}); TAB = 'read'; render(); rdLearnSay(); return; }
  TAB = 'read'; render(); rdNext();
 }
 function rdNext() {
@@ -1588,7 +1594,7 @@ function rdHow(tag, first) {
 function renderReadQ() {
  const r = RD, q = r.q; if (!q) return;
  const place = r.mode === 'place', long = q.kind === 'story' || q.kind === 'sentence';
- const head = place ? `Reading check · Level ${q.level + 1}` : `Reading level ${r.level + 1} · Question ${Math.min(r.n, RD_ROUND)} of ${RD_ROUND}${q.review ? (r.n === 1 ? ' · Warm-up' : ' · Review') : ''}`;
+ const head = place ? `Reading check · Level ${q.level + 1}` : r.mode === 'lesson' ? (r.phase === 'try' ? `Lesson: ${esc(RL[r.level].n)} · Try one` : `Lesson check · ${Math.min(r.n, 5)} of 5`) : `Reading level ${r.level + 1} · Question ${Math.min(r.n, RD_ROUND)} of ${RD_ROUND}${q.review ? (r.n === 1 ? ' · Warm-up' : ' · Review') : ''}`;
  const T = q.tag && MBRead.TAGS[q.tag];
  const sent = (s, i) => r.prove ? `<button class="ps pv" data-pi="${i}">${esc(s)}</button>` : `<span class="ps${r.hl === i ? ' hl' : ''}${r.pf === i ? ' pf' : ''}">${esc(s)}</span>`;
  const passage = q.passage ? `${r.prove ? `<div class="pvhint" id="pvhint">\ud83d\udd75\ufe0f Bonus coin: ${esc(T.prove.toLowerCase())}</div>` : ''}<div class="passage${r.prove ? ' proving' : ''}" id="rpass">${q.title ? `<h3>${esc(q.title)}</h3>` : ''}${q.passage.map(sent).join(' ')}</div>` : '';
@@ -1621,7 +1627,7 @@ function rdProve(i) {
  setTimeout(() => { if (RD === r) rdAfter(); }, best ? 1100 : 2200);
 }
 function rdLog(p, q, res, secs) {
- p.rd.log.push({l: q.level, k: q.kind, g: q.tag || undefined, ok: res === 2, h: res === 1 ? 1 : undefined, t: Math.round(secs), d: Date.now(), m: RD.mode === 'place' ? 'c' : 'p'});
+ p.rd.log.push({l: q.level, k: q.kind, g: q.tag || undefined, ok: res === 2, h: res === 1 ? 1 : undefined, t: Math.round(secs), d: Date.now(), m: RD.mode === 'place' ? 'c' : RD.mode === 'lesson' ? 'l' : 'p'});
  if (p.rd.log.length > 800) p.rd.log.splice(0, p.rd.log.length - 800);
  dayInfo(p).n++;
 }
@@ -1638,7 +1644,7 @@ function rdAnswer(i) {
   r.fbt = `${res === 1 ? 'You looked back and found it! That\u2019s what strong readers do.' : pick(['Yes!', 'Great reading!', 'You got it!', 'Super reader!', 'Nice!'])} +${gain} ${gain === 1 ? 'coin' : 'coins'}${canProve ? `. Bonus: ${T.prove}` : ''}`;
   sfx.ok(); celebrate(false); save(); drawTop();
   if (r.mode === 'place') { r.tries++; r.good++; }
-  else if (!q.review) rdRec(p, res);
+  else if (!q.review && r.mode === 'practice') rdRec(p, res);
   r.done = false; r.right = i; r.prove = canProve; renderReadQ();
   const b = document.querySelector(`#rch [data-ri="${i}"]`); if (b) b.classList.add('right');
   $('rfb').className = 'fb ok';
@@ -1650,7 +1656,7 @@ function rdAnswer(i) {
  if (r.mode === 'place' || r.attempt >= 2) { // a check gets one try; practice gets two
   r.lock = true; rdLog(p, q, 0, secs); r.results.push(0); r.streak = 0;
   if (r.mode === 'place') { r.tries++; r.fbt = "Okay, let's keep going!"; save(); renderReadQ(); $('rfb').className = 'fb mid'; setTimeout(() => { if (RD === r) rdAfter(); }, 900); return; }
-  if (!q.review) rdRec(p, 0);
+  if (!q.review && r.mode === 'practice') rdRec(p, 0);
   r.done = true; r.hl = typeof q.hint === 'number' ? q.hint : null;
   r.fbt = q.passage ? 'The answer is in the yellow sentence. Tap Next when you are ready.' : `It's the one with the star around it. Tap Next when you are ready.`;
   save(); renderReadQ(); $('rfb').className = 'fb mid'; kidAct('hmm'); return;
@@ -1677,6 +1683,7 @@ function rdRec(p, res) {
 function rdAfter() {
  const r = RD, p = P(); if (!r) return; r.fbt = '';
  if (r.mode === 'place') return rdPlaceStep();
+ if (r.mode === 'lesson') return rdLessonAfter();
  if (r.up !== undefined) { const lv = r.up; r.up = undefined; r.level = lv; p.coins += 10; r.coins += 10; save(); drawTop(); sfx.up(); confetti(); celebrate(true);
   show(`<h2>You moved up!</h2><div class="bigchar"><svg viewBox="0 -20 200 320">${A.char(look(p), 'happy')}</svg></div><p style="font-size:22px">Reading level ${lv + 1}: <b>${esc(RL[lv].n)}</b></p><p>+10 coins</p><div class="btns"><button class="big go" id="rup">Keep reading</button></div>`);
   $('rup').onclick = () => { hide(); rdMore(); }; return; }
@@ -1691,7 +1698,7 @@ function rdMore() {
  $('rdone').onclick = () => { hide(); RD = null; render(); };
  $('ragain').onclick = () => { hide(); rdStart({mode: 'practice'}); };
 }
-function rdQuit() { RD = null; render(); }
+function rdQuit() { if (RD && RD.mode === 'lesson') RDV = 'lessons'; RD = null; try { speechSynthesis.cancel(); } catch (e) {} render(); }
 function rdPlaceStep() {
  const r = RD, p = P();
  r.asked++;
@@ -1726,6 +1733,91 @@ function rdPlaceEnd(found) {
  $('rpgo').onclick = () => { hide(); rdStart({mode: 'practice'}); };
  render();
 }
+
+/* ---------------- reading lessons ----------------
+   Teach (4 steps with examples) -> try one with help -> a 5-question check. 4 of 5 right (a second try
+   counts) earns the lesson; stars come from first tries. A full miss in the check brings back the
+   lesson's example before the next question. Not passing keeps nothing from the kid: "Learn it again". */
+const RD_CHECK = 5;
+function rdShowHTML(sh) {
+ let h = '';
+ if (sh.pics) h += `<div class="lpics">${sh.pics.map(([e, w]) => `<span class="lpic"><span class="re" aria-hidden="true">${e}</span><b>${esc(w)}</b></span>`).join('')}</div>`;
+ if (sh.tiles) h += `<div class="ltiles">${sh.tiles.map(([ls, hi]) => `<span class="ltw">${ls.map((l, i) => `<span class="lt${i === hi ? ' hi' : ''}">${esc(l)}</span>`).join('')}</span>`).join('')}</div>`;
+ if (sh.words) h += `<div class="lwords">${sh.words.map((w, i) => `<span class="lw${(sh.hl || []).includes(i) ? ' hi' : ''}">${esc(w)}</span>`).join('')}</div>`;
+ if (sh.story) h += `<div class="howex"><p class="passage" style="margin:0">${sh.story.s.map((x, i) => `<span class="ps${i === sh.story.hl ? ' hl' : ''}">${esc(x)}</span>`).join(' ')}</p><p><b>${esc(sh.story.q)}</b></p><p class="howa">\u2705 ${esc(sh.story.a)}</p></div>`;
+ return `<div class="lshow">${h}</div>`;
+}
+function rdLearnText() { const r = RD, L = MBRead.LESSONS[r.level], st = L.steps[r.step]; return (r.step === 0 ? L.goal + ' ' : '') + st.t.join(' ') + (r.step === L.steps.length - 1 ? ' Remember: ' + L.tip : ''); }
+function rdLearnSay() { const p = P(); if (RD && RD.phase === 'learn' && !S.mute && (RD.level <= 8 || p.auto)) setTimeout(() => speak(rdLearnText()), 250); }
+function renderReadLearn() {
+ const r = RD, L = MBRead.LESSONS[r.level], st = L.steps[r.step], last = r.step === L.steps.length - 1;
+ const dots = L.steps.map((_, i) => `<i class="${i < r.step || i <= r.seen && i !== r.step ? 'ok' : i === r.step ? 'now' : ''}"></i>`).join('') + '<i class="chk" title="Check"></i>';
+ $('view').innerHTML = `<div class="rd-run lesson"><div class="row rd-head"><button class="back" id="rdback">Menu</button><b>Lesson: ${esc(RL[r.level].n)}</b><button class="say" id="lsay" style="margin-left:auto" aria-label="Read it to me">${SPK}</button></div>
+  <div class="row lprog"><div class="dots" aria-label="Step ${r.step + 1} of ${L.steps.length}, then the check">${dots}</div><span class="mute">Step ${r.step + 1} of ${L.steps.length}</span></div>
+  ${r.step === 0 ? `<div class="lgoal">\ud83c\udfaf ${esc(L.goal)}</div>` : ''}
+  <div class="lstep">${st.t.map(x => `<p>${esc(x)}</p>`).join('')}</div>${rdShowHTML(st.show)}
+  ${last ? `<div class="ltip">\u2b50 Remember: ${esc(L.tip)}</div>` : ''}
+  <div class="btns">${r.step ? '<button class="big alt" id="lprev">Back</button>' : ''}<button class="big go" id="lnext">${last ? 'Try one!' : 'Next'}</button></div></div>`;
+ $('rdback').onclick = () => rdQuit();
+ $('lsay').onclick = () => speak(rdLearnText());
+ if ($('lprev')) $('lprev').onclick = () => { r.step--; renderReadLearn(); rdLearnSay(); };
+ $('lnext').onclick = () => {
+  if (!last) { r.step++; r.seen = Math.max(r.seen, r.step); renderReadLearn(); rdLearnSay(); return; }
+  r.phase = 'try'; r.n = 0; r.results = []; rdNext();
+ };
+}
+function rdLessonAfter() {
+ const r = RD, p = P(), L = MBRead.LESSONS[r.level];
+ if (r.phase === 'try') {
+  r.phase = 'check'; r.n = 0; r.results = [];
+  show(`<h2>Nice! Now the check.</h2><p style="font-size:21px">${RD_CHECK} questions. Get 4 right to finish the lesson and earn your star.</p><p class="mute">You get two tries on each one.</p><div class="btns"><button class="big go" id="lcgo">Start the check</button></div>`);
+  $('lcgo').onclick = () => { hide(); rdNext(); };
+  return;
+ }
+ const go = () => { if (RD !== r) return; if (r.n < RD_CHECK) rdNext(); else rdLessonEnd(); };
+ if (r.results[r.results.length - 1] === 0 && r.n < RD_CHECK) { // a miss: look at the example again before going on
+  const ex = L.steps.find(s => s.show.story) || L.steps[1];
+  show(`<h2>Remember</h2><p style="font-size:21px">\u2b50 ${esc(L.tip)}</p>${rdShowHTML(ex.show)}<div class="btns"><button class="big go" id="lrem">Keep going</button></div>`);
+  if (!S.mute) speak('Remember. ' + L.tip);
+  $('lrem').onclick = () => { hide(); go(); };
+  return;
+ }
+ go();
+}
+function rdLessonEnd() {
+ const r = RD, p = P(), rd = p.rd, lv = r.level, name = RL[lv].n;
+ const right = r.results.filter(x => x > 0).length, first = r.results.filter(x => x === 2).length, pass = right >= 4;
+ const stars = !pass ? 0 : first === RD_CHECK ? 3 : first >= 4 ? 2 : 1, prev = rd.les[lv] || 0;
+ let bonus = 0;
+ if (pass) {
+  if (!prev) { bonus = 10; note(p, 'star', 'rl' + lv, `Reading: ${p.name} finished the lesson "${name}" with ${stars} ${stars === 1 ? 'star' : 'stars'}.`); }
+  if (stars > prev) rd.les[lv] = stars;
+  p.coins += bonus;
+ }
+ const coins = r.coins + bonus; RD = null; RDV = 'lessons'; save(); drawTop();
+ const done = Object.keys(rd.les).length, secDone = pass && !prev && (() => { const [a, b] = lv < 9 ? [0, 9] : [9, RL.length]; for (let i = a; i < b; i++) if (!rd.les[i]) return false; return true; })();
+ if (pass) { sfx.win(); confetti(); celebrate(true); } else tone(440, .12, 'triangle');
+ show(pass ? `<h2>Lesson complete!</h2><div class="bigchar"><svg viewBox="0 -20 200 320">${A.char(look(p), 'happy')}</svg></div><p class="lbig">${'\u2605'.repeat(stars)}<span>${'\u2605'.repeat(3 - stars)}</span></p><p style="font-size:22px"><b>${esc(name)}</b>: ${right} of ${RD_CHECK} right${first < right ? ` (${first} on the first try)` : ''}</p>${prev && stars <= prev ? `<p class="mute">Your best is still ${prev} ${prev === 1 ? 'star' : 'stars'}.</p>` : ''}<p>+${coins} coins${bonus ? ' (includes +10 for finishing)' : ''}</p>
+   <div class="ldone"><div class="bar"><span style="width:${done / RL.length * 100}%"></span></div><span>${done} of ${RL.length} reading lessons done</span></div>${secDone ? `<p class="lribbon">\ud83c\udf80 You finished every ${lv < 9 ? 'Sounds and words' : 'Understanding stories'} lesson!</p>` : ''}
+   <div class="btns"><button class="big alt" id="lend">Lessons</button><button class="big go" id="lread">Read now</button></div>`
+  : `<h2>Almost there!</h2><div class="bigchar"><svg viewBox="0 -20 200 320">${A.char(look(p), 'happy')}</svg></div><p style="font-size:22px">${right} of ${RD_CHECK} right. You need 4 to finish the lesson.</p><p>Let's look at the examples again, then try the check. You've got this!</p><p>+${coins} coins</p>
+   <div class="btns"><button class="big alt" id="lend">Not now</button><button class="big go" id="lagain">Learn it again</button></div>`);
+ $('lend').onclick = () => { hide(); render(); };
+ if ($('lread')) $('lread').onclick = () => { hide(); RDV = 'menu'; rdStart({mode: 'practice'}); };
+ if ($('lagain')) $('lagain').onclick = () => { hide(); rdStart({mode: 'lesson', level: lv}); };
+ render();
+}
+function renderReadLessons() {
+ const p = P(), rd = p.rd, done = Object.keys(rd.les).length;
+ const card = i => { const L = RL[i], st = rd.les[i] || 0, open = i <= rd.level + 1 || st; return `<button class="lcard${open ? '' : ' lock'}${i === rd.level ? ' cur' : ''}${st ? ' done' : ''}" data-rl="${i}" ${open ? '' : 'disabled'}><span class="lmeta"><span class="ln">${i + 1}</span>${i === rd.level ? '<span class="here">You are here</span>' : ''}${st ? `<span class="lstars" aria-label="${st} stars">${'\u2605'.repeat(st)}<span>${'\u2605'.repeat(3 - st)}</span></span>` : ''}</span><b>${st ? '\u2705 ' : ''}${esc(L.n)}</b><span class="gr">${esc(L.g)}</span></button>`; };
+ const sec = (title, a, b) => { let n = 0; for (let i = a; i < b; i++) if (rd.les[i]) n++; return `<div class="lbl">${title} <span class="mute">\u00b7 ${n} of ${b - a} done${n === b - a ? ' \ud83c\udf80' : ''}</span></div><div class="lessons">${Array.from({length: b - a}, (_, k) => card(a + k)).join('')}</div>`; };
+ $('view').innerHTML = `<div class="row"><button class="back" id="rlback">Menu</button><b>Reading lessons</b><span class="mute" style="margin-left:auto">${done} of ${RL.length} done</span></div>
+  <div class="bar"><span style="width:${done / RL.length * 100}%"></span></div>
+  <p class="mute">Each lesson shows how it works with examples, then you try one with help. Pass the 5-question check to finish it and earn stars.</p>
+  ${sec('Sounds and words', 0, 9)}${sec('Understanding stories', 9, RL.length)}`;
+ $('rlback').onclick = () => { RDV = 'menu'; render(); };
+ $('view').querySelectorAll('[data-rl]').forEach(b => b.onclick = () => rdStart({mode: 'lesson', level: +b.dataset.rl}));
+}
 /* For the grown-ups screen. */
 function readReport(p) {
  const rd = p.rd, lv = rd.level;
@@ -1742,6 +1834,7 @@ function readReport(p) {
  return `<div class="rg wide rdrep"><h4>\ud83d\udcd6 Reading</h4>
   <p><b>Reading level ${lv + 1} of ${RL.length}: ${esc(RL[lv].n)}</b> (about ${rdGrade(lv)}). ${esc(RL[lv].tip)}</p>
   <p>Started at level ${rd.start ? rd.start.lv + 1 : lv + 1}${rd.start ? ` on ${date(rd.start.d)}` : ''}. Last 30 reading answers: <b>${acc}%</b> right on the first try${hl ? ` (+${hl} after a hint)` : ''}. Stories read: ${rd.stories}. Proofs found: ${rd.proofs}. Next reading check ${nextCheck}.</p>
+  <p>Reading lessons finished: <b>${Object.keys(rd.les).length} of ${RL.length}</b>${Object.keys(rd.les).length ? ': ' + Object.keys(rd.les).sort((a, b) => a - b).map(i => `${esc(RL[i].n)} ${'\u2605'.repeat(rd.les[i])}`).join(', ') : ''}. ${rd.les[lv] ? '' : `The lesson for their level (${esc(RL[lv].n)}) is not done yet; the app suggests it first.`}</p>
   ${strat}
   ${hist ? `<ul>${hist}</ul>` : ''}
   <details><summary style="font-weight:800;min-height:44px;display:flex;align-items:center">Reading level by level</summary><table class="sktab"><tr><th>Level</th><th>Grade</th><th>Answers</th><th>First try</th></tr>${RL.map((L, i) => by[i] ? `<tr><td>${i + 1}. ${esc(L.n)}</td><td>${esc(L.g)}</td><td>${by[i].n}</td><td>${Math.round(by[i].ok / by[i].n * 100)}%</td></tr>` : '').join('')}</table></details>
