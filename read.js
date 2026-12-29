@@ -14,25 +14,30 @@
 
  /* ---------- levels ---------- */
  const L = [
-  {n: 'Letter names', g: 'Pre-K / K', tip: 'Knowing letter names makes learning their sounds easier.'},
-  {n: 'First sounds', g: 'K', tip: 'Hearing the first sound of a word is the first step to sounding words out.'},
-  {n: 'Rhyming words', g: 'K', tip: 'Rhyming builds the ear for word endings, like cat, hat, bat.'},
-  {n: 'Sight words 1', g: 'K', tip: 'Very common words kids learn to know on sight: the, and, is, to.'},
-  {n: 'Short words', g: 'K / 1st', tip: 'Three-letter words like cat, dog, pig: one sound per letter.'},
-  {n: 'Sight words 2', g: '1st', tip: 'More common words: was, have, they, what, there.'},
-  {n: 'Sh, ch, th words', g: '1st', tip: 'Two letters that make one sound: ship, chick, three.'},
-  {n: 'Read a sentence', g: '1st', tip: 'Reading a whole sentence and checking it matches the picture.'},
-  {n: 'Magic e words', g: '1st / 2nd', tip: 'An e at the end makes the vowel say its name: kit becomes kite.'},
-  {n: 'Who, what, where', g: '1st / 2nd', tip: 'Short stories with questions answered right in the text.'},
-  {n: 'What happened first', g: '2nd', tip: 'Putting the events of a story in order.'},
-  {n: 'Why and how', g: '2nd', tip: 'Questions about reasons and how things happen.'},
-  {n: 'Word meaning', g: '2nd / 3rd', tip: 'Working out a new word from the sentences around it.'},
-  {n: 'Main idea', g: '3rd', tip: 'Telling what a passage is mostly about, not just one detail.'},
-  {n: 'Reading between the lines', g: '3rd', tip: 'Figuring out what the story shows but does not say.'},
-  {n: 'Longer stories', g: '3rd / 4th', tip: 'Longer passages with a mix of question types.'}
+  {k: 'letters', n: 'Letter names', g: 'Pre-K / K', tip: 'Knowing letter names makes learning their sounds easier.'},
+  {k: 'first', n: 'First sounds', g: 'K', tip: 'Hearing the first sound of a word is the first step to sounding words out.'},
+  {k: 'rhyme', n: 'Rhyming words', g: 'K', tip: 'Rhyming builds the ear for word endings, like cat, hat, bat.'},
+  {k: 'sight1', n: 'Sight words 1', g: 'K', tip: 'Very common words kids learn to know on sight: the, and, is, to.'},
+  {k: 'cvc', n: 'Short words', g: 'K / 1st', tip: 'Three-letter words like cat, dog, pig: one sound per letter.'},
+  {k: 'sight2', n: 'Sight words 2', g: '1st', tip: 'More common words: was, have, they, what, there.'},
+  {k: 'digraph', n: 'Sh, ch, th words', g: '1st', tip: 'Two letters that make one sound: ship, chick, three.'},
+  {k: 'sentence', n: 'Read a sentence', g: '1st', tip: 'Reading a whole sentence and checking it matches the picture.'},
+  {k: 'magic', n: 'Magic e words', g: '1st / 2nd', tip: 'An e at the end makes the vowel say its name: kit becomes kite.'},
+  {k: 'blend', n: 'Blends: fr, st, cl', g: '1st', tip: 'Two consonants side by side, each still heard: frog, star, clock.'},
+  {k: 'team', n: 'Vowel teams: ee, ai, oa', g: '1st / 2nd', tip: 'Two vowels that work together: bee, rain, boat.'},
+  {k: 'rctrl', n: 'Bossy r: ar, or, ir', g: '1st / 2nd', tip: 'An r after a vowel changes its sound: car, fork, bird.'},
+  {k: 'ending', n: 'Word endings: -s, -ing, -ed', g: '1st / 2nd', tip: 'Endings change meaning: more than one (-s), happening now (-ing), already happened (-ed).'},
+  {k: 'who', n: 'Who, what, where', g: '1st / 2nd', tip: 'Short stories with questions answered right in the text.'},
+  {k: 'order', n: 'What happened first', g: '2nd', tip: 'Putting the events of a story in order.'},
+  {k: 'why', n: 'Why and how', g: '2nd', tip: 'Questions about reasons and how things happen.'},
+  {k: 'word', n: 'Word meaning', g: '2nd / 3rd', tip: 'Working out a new word from the sentences around it.'},
+  {k: 'main', n: 'Main idea', g: '3rd', tip: 'Telling what a passage is mostly about, not just one detail.'},
+  {k: 'infer', n: 'Reading between the lines', g: '3rd', tip: 'Figuring out what the story shows but does not say.'},
+  {k: 'long', n: 'Longer stories', g: '3rd / 4th', tip: 'Longer passages with a mix of question types.'}
  ];
  // Where the reading check starts for each grade (Pre-K/K, 1st, 2nd, 3rd+).
- const GRADE_START = [0, 4, 8, 11];
+ const GRADE_START = [0, 4, 8, 15];
+ const IDX = k => L.findIndex(x => x.k === k), PHON = IDX('who'); // levels before PHON are phonics (sounds and words)
 
  /* ---------- 0: letter names ---------- */
  const LOOKALIKE = ['bdpq', 'mnwu', 'aoec', 'hnr', 'iljt', 'vwy', 'fte', 'gqy', 'kxz', 'sz', 'ce', 'mw'];
@@ -133,6 +138,44 @@
   ['dice', '\u{1F3B2}', ['rice', 'nice', 'dim']], ['smile', '\u{1F60A}', ['mile', 'smell', 'small']], ['snake', '\u{1F40D}', ['snack', 'shake', 'sneak']],
   ['globe', '\u{1F30D}', ['glob', 'glove', 'lobe']], ['skate', '\u26F8\uFE0F', ['state', 'skit', 'slate']]
  ];
+ /* ---------- blends, vowel teams, bossy r (picture -> word) ---------- */
+ const BLEND = [
+  ['frog', '\u{1F438}', ['fog', 'from', 'grow']], ['crab', '\u{1F980}', ['cab', 'grab', 'crib']], ['star', '\u2B50', ['tar', 'stir', 'scar']],
+  ['flag', '\u{1F6A9}', ['lag', 'flat', 'flap']], ['drum', '\u{1F941}', ['dug', 'drip', 'drop']], ['snail', '\u{1F40C}', ['nail', 'sail', 'snake']],
+  ['sled', '\u{1F6F7}', ['led', 'slid', 'sped']], ['spoon', '\u{1F944}', ['soon', 'spin', 'moon']], ['tree', '\u{1F333}', ['tee', 'free', 'true']],
+  ['clock', '\u{1F570}\uFE0F', ['lock', 'click', 'cloak']], ['brick', '\u{1F9F1}', ['rick', 'brisk', 'trick']], ['plane', '\u2708\uFE0F', ['pane', 'plan', 'plant']],
+  ['glove', '\u{1F9E4}', ['love', 'globe', 'grove']], ['grapes', '\u{1F347}', ['gapes', 'drapes', 'grass']], ['crown', '\u{1F451}', ['clown', 'crow', 'brown']]
+ ];
+ const TEAM = [
+  ['bee', '\u{1F41D}', ['be', 'bay', 'boo']], ['rain', '\u{1F327}\uFE0F', ['ran', 'rail', 'ruin']], ['train', '\u{1F686}', ['trail', 'ten', 'tray']],
+  ['mail', '\u{1F4EC}', ['mall', 'meal', 'mole']], ['boat', '\u26F5', ['bat', 'beat', 'boot']], ['goat', '\u{1F410}', ['got', 'gate', 'coat']],
+  ['soap', '\u{1F9FC}', ['sop', 'soup', 'sap']], ['seal', '\u{1F9AD}', ['sell', 'sail', 'soul']], ['leaf', '\u{1F343}', ['loaf', 'left', 'life']],
+  ['boot', '\u{1F462}', ['bat', 'beet', 'bot']], ['wheel', '\u{1F6DE}', ['whale', 'well', 'while']], ['road', '\u{1F6E3}\uFE0F', ['rod', 'read', 'raid']],
+  ['feet', '\u{1F463}', ['fat', 'fit', 'feed']], ['moon', '\u{1F319}', ['mon', 'mean', 'main']]
+ ];
+ const RCTRL = [
+  ['car', '\u{1F697}', ['cat', 'cur', 'core']], ['jar', '\u{1FAD9}', ['jam', 'jaw', 'jeer']], ['corn', '\u{1F33D}', ['con', 'coin', 'cone']],
+  ['fork', '\u{1F374}', ['folk', 'fox', 'fort']], ['horse', '\u{1F434}', ['house', 'hose', 'nurse']], ['bird', '\u{1F426}', ['bed', 'bad', 'bard']],
+  ['girl', '\u{1F467}', ['gill', 'goal', 'curl']], ['purse', '\u{1F45B}', ['pause', 'purr', 'nurse']], ['yarn', '\u{1F9F6}', ['yawn', 'yard', 'barn']],
+  ['storm', '\u26C8\uFE0F', ['stem', 'star', 'store']], ['shark', '\u{1F988}', ['shake', 'sharp', 'shirk']], ['turtle', '\u{1F422}', ['title', 'turkey', 'tumble']]
+ ];
+ /* ---------- word endings: pick the word that fits the sentence ---------- */
+ const ENDING = [
+  ['\u{1F3CA}', 'Sam is ___ in the pool.', 'swimming', ['swim', 'swims']], ['\u{1F436}\u{1F436}', 'I see two ___.', 'dogs', ['dog', 'dogging']],
+  ['\u26BD', 'Yesterday, Ben ___ the ball.', 'kicked', ['kick', 'kicking']], ['\u{1F382}', 'We ___ a cake last night.', 'baked', ['bake', 'baking']],
+  ['\u{1F431}\u{1F431}\u{1F431}', 'Three ___ sleep on the bed.', 'cats', ['cat', 'catting']], ['\u{1F634}', 'The baby is ___ now.', 'sleeping', ['sleep', 'sleeps']],
+  ['\u{1F998}', 'The kangaroo ___ high every day.', 'jumps', ['jump', 'jumping']], ['\u{1F3A8}', 'Last week, Ava ___ a picture.', 'painted', ['paint', 'painting']],
+  ['\u{1F4DA}', 'He is ___ a book.', 'reading', ['read', 'reads']], ['\u{1F34E}\u{1F34E}', 'She has two ___.', 'apples', ['apple', 'appled']],
+  ['\u{1F327}\uFE0F', 'Right now, it is ___.', 'raining', ['rain', 'rained']], ['\u{1F9F9}', 'Dad ___ the floor yesterday.', 'cleaned', ['clean', 'cleaning']],
+  ['\u{1F6B2}', 'Look! Zoe is ___ her bike.', 'riding', ['ride', 'rided']], ['\u{1F41F}\u{1F41F}', 'The two ___ swim in the bowl.', 'fish', ['fishes', 'fishing']]
+ ];
+ function gEnding(level) {
+  const [e, sent, a, wrong] = pick(ENDING);
+  return {level, kind: 'ending', say: sent.replace('___', 'blank') + ' Which word fits?', ask: 'Which word fits the sentence?', pic: e, word: sent,
+   choices: shuffle([a, ...wrong]).map(v => ({v})), a,
+   hint: /now|is ___|Look!/.test(sent) ? 'It is happening right now. Look for the word ending in -ing.' : /Yesterday|last|Last/.test(sent) ? 'It already happened. Look for the word ending in -ed.' : 'Read the sentence with each word. Which one sounds right?'};
+ }
+
  function gWord(level, list, how) {
   const [w, e, wrong] = pick(list);
   return {level, kind: 'word', say: 'Which word matches the picture?', ask: 'Which word matches the picture?', pic: e,
@@ -192,7 +235,7 @@
  /* ---------- 11-15: written passages ---------- */
  // Each: [title, sentences, questions]. Question: [ask, right, wrong1, wrong2, hint sentence index].
  const P = {
-  11: [
+  why: [
    ['The Lost Mitten', ['Ella lost her red mitten at recess.', 'Her hand got cold, so she put it in her pocket.', 'After lunch, she checked the lost and found box.', 'Her mitten was on top!', 'Ella was so happy that she did a little dance.'],
     [['Why did Ella put her hand in her pocket?', 'Her hand was cold.', 'She was hiding a rock.', 'She wanted to dance.', 1], ['How did Ella find her mitten?', 'She checked the lost and found box.', 'Her teacher gave it back.', 'Her dog found it.', 2]]],
    ['Rain Day', ['Dark clouds filled the sky.', 'Jamal could not play soccer outside.', 'He built a fort out of pillows instead.', 'His little sister crawled in with a flashlight.', 'They told stories until the rain stopped.'],
@@ -210,7 +253,7 @@
    ['Sand in the Shoes', ['Eli and his mom walked home from the beach.', 'Soon his feet started to hurt.', 'He sat on a bench and took off his shoes.', 'Lots of sand poured out!', 'He shook them out and walked the rest of the way happily.'],
     [['Why did Eli\u2019s feet hurt?', 'His shoes were full of sand.', 'He stepped on a shell.', 'His shoes were too big.', 3], ['How did Eli fix the problem?', 'He shook the sand out.', 'He bought new shoes.', 'He walked home barefoot.', 4]]]
   ],
-  12: [
+  word: [
    ['The Gigantic Pumpkin', ['Aunt Ruth grew a pumpkin in her garden.', 'It got bigger and bigger every week.', 'By fall, it was gigantic.', 'It was so big that four people had to lift it.'],
     [['What does gigantic mean?', 'very big', 'very small', 'very orange', 3]]],
    ['A Timid Kitten', ['The new kitten was timid.', 'She hid under the bed when anyone came near.', 'She only came out when the room was quiet.', 'After a week, she let Owen pet her.'],
@@ -230,7 +273,7 @@
    ['A Furious Goose', ['Kim walked too close to the goose\u2019s nest.', 'The goose was furious.', 'It flapped its wings and honked at her.', 'Kim backed away fast.'],
     [['What does furious mean?', 'very angry', 'very sleepy', 'very happy', 2]]]
   ],
-  13: [
+  main: [
    ['Busy Beavers', ['Beavers are great builders.', 'They cut down small trees with their strong front teeth.', 'They stack sticks and mud across a stream to make a dam.', 'The dam makes a pond where the beavers build their home.', 'Their home, called a lodge, keeps them safe and warm.'],
     [['What is this mostly about?', 'How beavers build', 'Why trees are tall', 'How fish swim', 0], ['What do beavers use to cut trees?', 'their front teeth', 'their tails', 'their paws', 1]]],
    ['Why We Need Sleep', ['Sleep helps your body grow.', 'It also helps your brain remember what you learned.', 'Kids who sleep well can pay attention better at school.', 'Most kids need about ten hours of sleep each night.'],
@@ -248,7 +291,7 @@
    ['Kids Can Recycle', ['There are many ways kids can help recycle.', 'They can rinse cans and bottles and put them in the blue bin.', 'They can use both sides of a sheet of paper.', 'They can turn old boxes into toys and forts.'],
     [['What is this mostly about?', 'Ways kids can recycle', 'How to build a fort', 'Why paper is white', 0], ['Where should rinsed cans go?', 'in the blue bin', 'in the trash', 'in the yard', 1]]]
   ],
-  14: [
+  infer: [
    ['The Muddy Paw Prints', ['Mom walked into the kitchen and stopped.', 'There were muddy paw prints across the clean floor.', 'They led straight to the couch.', 'Buster was curled up there, wagging his tail.'],
     [['Who made the paw prints?', 'Buster the dog', 'Mom', 'a bird', 3], ['How does Mom probably feel when she sees the floor?', 'upset', 'sleepy', 'excited', 1]]],
    ['The Empty Plate', ['Grandma set a plate of cookies on the table to cool.', 'She went to answer the phone.', 'When she came back, the plate was empty.', 'Liam had chocolate on his chin.'],
@@ -266,7 +309,7 @@
    ['Packing Up', ['Grandpa rolled up his sleeping bag.', 'He put a flashlight and a bag of marshmallows in his pack.', 'He checked that the tent poles were in the car.', 'Then he called, "Ready for the woods?"'],
     [['Where is Grandpa probably going?', 'camping', 'to the store', 'to school', 3], ['What will they probably eat?', 'marshmallows', 'pizza', 'soup', 1]]]
   ],
-  15: [
+  long: [
    ['The Science Fair', ['Hana wanted to know which melts faster: ice in the sun or ice in the shade.', 'She put one ice cube on the sunny porch and one under a tree.', 'She checked them every five minutes and wrote down what she saw.', 'After fifteen minutes, the sunny ice cube was gone.', 'The ice cube in the shade was still half there.', 'Hana made a poster with her notes and a chart.', 'At the science fair, she explained that heat from the sun melts ice faster.', 'Her teacher gave her a blue ribbon.'],
     [['What did Hana want to find out?', 'which ice cube melts faster', 'how tall the tree was', 'how to make ice', 0], ['Which ice cube melted first?', 'the one in the sun', 'the one in the shade', 'They melted at the same time.', 3], ['What does this story show about Hana?', 'She is careful and curious.', 'She does not like school.', 'She is afraid of ice.', 2]]],
    ['Lighthouse Keeper', ['Long ago, a lighthouse stood on a rocky island.', 'A keeper named Mr. Bell lived there all year.', 'Every evening, he climbed 120 steps to light the lamp.', 'The bright light warned ships to stay away from the rocks.', 'One stormy night, the lamp went out.', 'Mr. Bell fixed it with his tools, even though the wind howled.', 'A fishing boat passed safely by, and the captain waved his hat.'],
@@ -299,8 +342,9 @@
  };
  function tagOf(level, ask, forced) {
   if (forced) return forced;
-  if (level === 10) return 'order';
-  if (level === 14) return /mostly about/.test(ask) ? 'big' : 'infer'; // the reading-between-the-lines level
+  const k = L[level] && L[level].k;
+  if (k === 'order') return 'order';
+  if (k === 'infer') return /mostly about/.test(ask) ? 'big' : 'infer'; // the reading-between-the-lines level
   if (/mostly about/.test(ask)) return 'big';
   if (/^What does \w+ mean/.test(ask)) return 'word';
   if (/probably|show|tell about|feel|lesson|Who made|What happened to|about to|weather/.test(ask)) return 'infer';
@@ -311,7 +355,7 @@
    choices: shuffle([Q.a, ...Q.wrong]).map(v => ({v})), a: Q.a, hint: Q.hint};
  }
  function gPassage(level) {
-  const [title, passage, qs] = pick(P[level]), [ask, a, w1, w2, hint, tag] = pick(qs);
+  const [title, passage, qs] = pick(P[L[level].k]), [ask, a, w1, w2, hint, tag] = pick(qs);
   const q = story(level, passage, {ask, a, wrong: [w1, w2], hint, tag}); q.title = title; return q;
  }
 
@@ -365,6 +409,26 @@
    {t: ['The silent e makes the vowel say its own name.'], show: {words: ['cub \u2192 cube', 'cap \u2192 cape', 'not \u2192 note']}},
    {t: ['So look at the end of the word before you read it.'], show: {pics: [['\u{1F6B2}', 'bike']], words: ['bik', 'bike'], hl: [1]}},
    {t: ['More magic e words: cake, bone, five, smile.'], show: {pics: [['\u{1F382}', 'cake'], ['\u{1F9B4}', 'bone'], ['5\uFE0F\u20E3', 'five'], ['\u{1F60A}', 'smile']]}}]},
+  {goal: 'Two letters at the start can blend together. You hear both!', tip: 'Read both letters at the start. Don\u2019t skip one!', steps: [
+   {t: ['In frog, f and r sit side by side.', 'You hear both of them, blended fast: fr.'], show: {tiles: [[['f', 'r', 'o', 'g'], -1]], pics: [['\u{1F438}', 'frog']]}},
+   {t: ['If you skip the r, frog turns into fog. That\u2019s a different word!'], show: {words: ['frog', 'fog'], hl: [0]}},
+   {t: ['Lots of words start with a blend.'], show: {pics: [['\u2B50', 'star'], ['\u{1F570}\uFE0F', 'clock'], ['\u{1F980}', 'crab'], ['\u{1F6F7}', 'sled']]}},
+   {t: ['Common blends: st, sp, sn, fr, cr, tr, cl, fl, pl, gr, br, dr.', 'Look at the first two letters every time.'], show: {words: ['st', 'sp', 'sn', 'fr', 'cr', 'tr', 'cl', 'fl', 'pl', 'gr', 'br', 'dr']}}]},
+  {goal: 'Two vowels can team up. Usually the first one says its name.', tip: 'When two vowels go walking, the first one does the talking.', steps: [
+   {t: ['ee makes the sound you hear in bee and tree.'], show: {tiles: [[['b', 'ee'], 1], [['t', 'r', 'ee'], 2]], pics: [['\u{1F41D}', 'bee'], ['\u{1F333}', 'tree']]}},
+   {t: ['ai says the name of a, like in rain and train.'], show: {tiles: [[['r', 'ai', 'n'], 1], [['t', 'r', 'ai', 'n'], 2]], pics: [['\u{1F327}\uFE0F', 'rain'], ['\u{1F686}', 'train']]}},
+   {t: ['oa says the name of o, like in boat and goat.'], show: {tiles: [[['b', 'oa', 't'], 1], [['g', 'oa', 't'], 1]], pics: [['\u26F5', 'boat'], ['\u{1F410}', 'goat']]}},
+   {t: ['A team is not two sounds. Boat is not bo-at.', 'Some teams make new sounds, like oo in moon.'], show: {pics: [['\u{1F319}', 'moon'], ['\u{1F462}', 'boot']]}}]},
+  {goal: 'When r comes after a vowel, it bosses the vowel into a new sound.', tip: 'Spot the vowel + r. Read them together as one sound.', steps: [
+   {t: ['a + r makes ar, like in car and star.'], show: {tiles: [[['c', 'ar'], 1], [['s', 't', 'ar'], 2]], pics: [['\u{1F697}', 'car'], ['\u2B50', 'star']]}},
+   {t: ['o + r makes or, like in fork and corn.'], show: {tiles: [[['f', 'or', 'k'], 1], [['c', 'or', 'n'], 1]], pics: [['\u{1F374}', 'fork'], ['\u{1F33D}', 'corn']]}},
+   {t: ['ir, er and ur all make the same sound, like in bird, her and turtle.'], show: {tiles: [[['b', 'ir', 'd'], 1], [['h', 'er'], 1], [['t', 'ur', 't', 'le'], 1]], pics: [['\u{1F426}', 'bird'], ['\u{1F422}', 'turtle']]}},
+   {t: ['Without the r, the word changes: car and cat, fork and fox.'], show: {words: ['car', 'cat', 'fork', 'fox'], hl: [0, 2]}}]},
+  {goal: 'Endings change what a word means: -s, -ing and -ed.', tip: '-s: more than one. -ing: happening now. -ed: already happened.', steps: [
+   {t: ['Add -s when there is more than one.'], show: {pics: [['\u{1F436}', 'dog'], ['\u{1F436}\u{1F436}', 'dogs']], words: ['dog', 'dogs'], hl: [1]}},
+   {t: ['-ing means it is happening right now.', 'Clue words: is, are, now.'], show: {words: ['The dog is', 'jumping', 'now.'], hl: [1]}},
+   {t: ['-ed means it already happened.', 'Clue words: yesterday, last night, last week.'], show: {words: ['Yesterday', 'Ben', 'kicked', 'the ball.'], hl: [0, 2]}},
+   {t: ['Read the whole sentence with your word. Does it sound right?'], show: {words: ['Sam is swimming. \u2705', 'Sam is swim. \u274C'], hl: [0]}}]},
   {goal: 'Answer who, what and where questions about a story.', tip: 'Look back in the story. Don\u2019t guess!', steps: [
    {t: ['Question words tell you what to look for.'], show: {words: ['Who = a person or animal', 'What = a thing', 'Where = a place']}},
    {t: ['Read the story. Then look back to find the answer.'], show: {story: {s: ['Ana has a green kite.', 'She flies it at the beach.'], hl: 1, q: 'Where does Ana fly the kite?', a: 'at the beach'}}},
@@ -404,22 +468,26 @@
 
  function gen(level) {
   level = Math.max(0, Math.min(L.length - 1, level | 0));
-  switch (level) {
-   case 0: return gLetters(level);
-   case 1: return gFirst(level);
-   case 2: return gRhyme(level);
-   case 3: return gSight(level, SIGHT1);
-   case 4: return gWord(level, CVC, sounds);
-   case 5: return gSight(level, SIGHT2);
-   case 6: return gWord(level, DIGRAPH, w => `Look for the two letters that work together, like sh, ch, th or wh. Which word says ${w}?`);
-   case 7: return gSentence(level);
-   case 8: return gWord(level, MAGIC, w => `The e at the end is silent and makes the other vowel say its name. Which word says ${w}?`);
-   case 9: return gWho(level);
-   case 10: return gOrder(level);
+  switch (L[level].k) {
+   case 'letters': return gLetters(level);
+   case 'first': return gFirst(level);
+   case 'rhyme': return gRhyme(level);
+   case 'sight1': return gSight(level, SIGHT1);
+   case 'cvc': return gWord(level, CVC, sounds);
+   case 'sight2': return gSight(level, SIGHT2);
+   case 'digraph': return gWord(level, DIGRAPH, w => `Look for the two letters that work together, like sh, ch, th or wh. Which word says ${w}?`);
+   case 'sentence': return gSentence(level);
+   case 'magic': return gWord(level, MAGIC, w => `The e at the end is silent and makes the other vowel say its name. Which word says ${w}?`);
+   case 'blend': return gWord(level, BLEND, w => `Both letters at the start make a sound: ${w.slice(0, 2)}. Check that the word has both. Which word says ${w}?`);
+   case 'team': return gWord(level, TEAM, w => `Look for the two vowels working as a team in the middle. Which word says ${w}?`);
+   case 'rctrl': return gWord(level, RCTRL, w => `Find the vowel with an r after it. The r is bossy and changes the sound. Which word says ${w}?`);
+   case 'ending': return gEnding(level);
+   case 'who': return gWho(level);
+   case 'order': return gOrder(level);
    default: return gPassage(level);
   }
  }
  // For grown-ups: everything the passages say, so they can review it.
- const library = () => Object.keys(P).map(lv => ({lv: +lv, n: L[lv].n, items: P[lv].map(([t, s, qs]) => ({t, s, qs}))}));
- window.MBRead = {L, gen, GRADE_START, library, TAGS, tagOf, LESSONS, _lists: {FIRST, RHYME, SIGHT1, SIGHT2, CVC, DIGRAPH, MAGIC, P}};
+ const library = () => L.map((x, lv) => ({lv, x})).filter(o => P[o.x.k]).map(({lv, x}) => ({lv, n: x.n, items: P[x.k].map(([t, s, qs]) => ({t, s, qs}))}));
+ window.MBRead = {L, gen, GRADE_START, PHON, IDX, library, TAGS, tagOf, LESSONS, _lists: {FIRST, RHYME, SIGHT1, SIGHT2, CVC, DIGRAPH, MAGIC, BLEND, TEAM, RCTRL, ENDING, P}};
 })();

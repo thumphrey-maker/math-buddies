@@ -22,10 +22,17 @@ function newP(name, g, skin = 0, hair = 0, hc = 0, eye = 0) {
  return {id: 'p' + Date.now() + R(100, 999), name, g, skin, hair, hc, eye, coins: 10, level: 0, rec: [], fast: 0, retry: [],
   eq: {top: girl ? 't-pink' : 't-blue', bottom: 'b-jeans', dress: girl ? 'd-sun' : null, shoes: 's-white', head: null, face: null, neck: null, back: null, hand: null, pet: null, bg: 'meadow', house: null},
   deco: [], cheer: 'mix', owned: FREE.slice(), total: 0, right: 0, streak: 0, best: 0, log: [], lessons: {}, trial: {}, adv: {}, mast: {}, known: {}, sst: {}, alerts: [], placed: 0, weak: {}, snooze: 0, taught: {}, ups: 0, tro: {}, troQ: [], cnt: {p: 0, l: 0, t: 0, a: 0}, fresh: [], tst: 0, tbest: 0, reps: {}, day: {d: '', n: 0, open: false}, auto: false,
-  rd: {level: 0, placed: 0, start: null, log: [], rec: [], hist: [], titles: [], stories: 0, best: 0, proofs: 0, tags: {}, les: {}}};
+  rd: {level: 0, placed: 0, start: null, log: [], rec: [], hist: [], titles: [], stories: 0, best: 0, proofs: 0, tags: {}, les: {}, v: 2}};
 }
 function fix(p) { const d = newP(p.name || 'Buddy', p.g || 'boy'); for (const k in d) if (p[k] === undefined) p[k] = d[k]; p.eq = Object.assign({}, d.eq, p.eq); FREE.forEach(k => p.owned.includes(k) || p.owned.push(k)); if (p.level >= M.L.length) p.level = M.L.length - 1;
- p.rd = Object.assign({}, d.rd, p.rd && typeof p.rd === 'object' ? p.rd : {}); ['log', 'rec', 'hist', 'titles'].forEach(k => { if (!Array.isArray(p.rd[k])) p.rd[k] = []; }); p.rd.level = Math.max(0, Math.min(MBRead.L.length - 1, +p.rd.level | 0)); }
+ const rdv = p.rd && typeof p.rd === 'object' ? (p.rd.v || 1) : 2;
+ p.rd = Object.assign({}, d.rd, p.rd && typeof p.rd === 'object' ? p.rd : {});
+ if (rdv < 2) { // v20 added 4 phonics levels after Magic e (level 9 on): move saved reading levels to their new numbers
+  const sh = l => typeof l === 'number' && l >= 9 ? l + 4 : l, rd = p.rd, les = {};
+  rd.level = sh(+rd.level | 0); if (rd.start) rd.start.lv = sh(rd.start.lv);
+  (rd.hist || []).forEach(h => { h.lv = sh(h.lv); }); (rd.log || []).forEach(x => { x.l = sh(x.l); });
+  for (const k in rd.les || {}) les[sh(+k)] = rd.les[k]; rd.les = les; rd.v = 2;
+ } ['log', 'rec', 'hist', 'titles'].forEach(k => { if (!Array.isArray(p.rd[k])) p.rd[k] = []; }); p.rd.level = Math.max(0, Math.min(MBRead.L.length - 1, +p.rd.level | 0)); }
 /* ---------------- keeping progress safe ----------------
    Rules for every future update (see SAVES.md):
    - The save always lives under KEY. Never rename KEY, never delete a field, only add with a default (fix() fills them in).
@@ -33,7 +40,7 @@ function fix(p) { const d = newP(p.name || 'Buddy', p.g || 'boy'); for (const k 
    - A copy is also made once a week. The last 4 copies are kept and can be restored from Grown-ups.
    - Save data that can't be read is copied aside, never thrown away.
    - save() refuses to write fewer players than were there, unless a grown-up deleted one or restored a backup. */
-const APPV = 19;
+const APPV = 20;
 const SNAPS = KEY + '.snaps';
 function snaps() { try { const l = JSON.parse(localStorage.getItem(SNAPS) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
 function snapshot(raw, why, v) {
@@ -1579,7 +1586,7 @@ function rdNext() {
  renderReadQ();
  if (q.tag && r.mode === 'practice' && !p.rd.tags[q.tag]) { p.rd.tags[q.tag] = 1; save(); return rdHow(q.tag, true); }
  if (q.hear) setTimeout(() => speak(q.say), 250); // these questions are about hearing a word, so they always talk
- else if (!S.mute && (p.auto || q.level <= 8)) setTimeout(() => speak(q.say), 250);
+ else if (!S.mute && (p.auto || q.level < MBRead.PHON)) setTimeout(() => speak(q.say), 250);
 }
 /* A strategy card (adapted from the idea of teaching a strategy before the quiz): what this kind of
    question asks, and a tiny worked example. Shows the first time, and any time the badge is tapped. */
@@ -1599,7 +1606,7 @@ function renderReadQ() {
  const sent = (s, i) => r.prove ? `<button class="ps pv" data-pi="${i}">${esc(s)}</button>` : `<span class="ps${r.hl === i ? ' hl' : ''}${r.pf === i ? ' pf' : ''}">${esc(s)}</span>`;
  const passage = q.passage ? `${r.prove ? `<div class="pvhint" id="pvhint">\ud83d\udd75\ufe0f Bonus coin: ${esc(T.prove.toLowerCase())}</div>` : ''}<div class="passage${r.prove ? ' proving' : ''}" id="rpass">${q.title ? `<h3>${esc(q.title)}</h3>` : ''}${q.passage.map(sent).join(' ')}</div>` : '';
  const pic = q.pic ? `<div class="rpic" aria-hidden="true">${q.pic}</div>` : '';
- const word = q.word ? `<b class="rword">${esc(q.word)}</b>` : '';
+ const word = q.word ? `<b class="rword${q.kind === 'ending' ? ' rsent' : ''}">${esc(q.word)}</b>` : '';
  const ch = q.choices.map((c, i) => `<button data-ri="${i}" class="${r.wrong.includes(i) ? 'x' : ''}${r.done && c.v === q.a ? ' right' : ''}" ${r.wrong.includes(i) || r.done ? 'disabled' : ''}>${c.e ? `<span class="re" aria-hidden="true">${c.e}</span>` : ''}<span>${esc(c.v)}</span></button>`).join('');
  $('view').innerHTML = `<div class="rd-run"><div class="row rd-head"><button class="back" id="rdback">Menu</button><span class="mute">${head}</span><span style="margin-left:auto" class="rcoins">+${r.coins}</span></div>
   ${passage}
@@ -1748,7 +1755,7 @@ function rdShowHTML(sh) {
  return `<div class="lshow">${h}</div>`;
 }
 function rdLearnText() { const r = RD, L = MBRead.LESSONS[r.level], st = L.steps[r.step]; return (r.step === 0 ? L.goal + ' ' : '') + st.t.join(' ') + (r.step === L.steps.length - 1 ? ' Remember: ' + L.tip : ''); }
-function rdLearnSay() { const p = P(); if (RD && RD.phase === 'learn' && !S.mute && (RD.level <= 8 || p.auto)) setTimeout(() => speak(rdLearnText()), 250); }
+function rdLearnSay() { const p = P(); if (RD && RD.phase === 'learn' && !S.mute && (RD.level < MBRead.PHON || p.auto)) setTimeout(() => speak(rdLearnText()), 250); }
 function renderReadLearn() {
  const r = RD, L = MBRead.LESSONS[r.level], st = L.steps[r.step], last = r.step === L.steps.length - 1;
  const dots = L.steps.map((_, i) => `<i class="${i < r.step || i <= r.seen && i !== r.step ? 'ok' : i === r.step ? 'now' : ''}"></i>`).join('') + '<i class="chk" title="Check"></i>';
@@ -1795,10 +1802,10 @@ function rdLessonEnd() {
   p.coins += bonus;
  }
  const coins = r.coins + bonus; RD = null; RDV = 'lessons'; save(); drawTop();
- const done = Object.keys(rd.les).length, secDone = pass && !prev && (() => { const [a, b] = lv < 9 ? [0, 9] : [9, RL.length]; for (let i = a; i < b; i++) if (!rd.les[i]) return false; return true; })();
+ const done = Object.keys(rd.les).length, secDone = pass && !prev && (() => { const [a, b] = lv < MBRead.PHON ? [0, MBRead.PHON] : [MBRead.PHON, RL.length]; for (let i = a; i < b; i++) if (!rd.les[i]) return false; return true; })();
  if (pass) { sfx.win(); confetti(); celebrate(true); } else tone(440, .12, 'triangle');
  show(pass ? `<h2>Lesson complete!</h2><div class="bigchar"><svg viewBox="0 -20 200 320">${A.char(look(p), 'happy')}</svg></div><p class="lbig">${'\u2605'.repeat(stars)}<span>${'\u2605'.repeat(3 - stars)}</span></p><p style="font-size:22px"><b>${esc(name)}</b>: ${right} of ${RD_CHECK} right${first < right ? ` (${first} on the first try)` : ''}</p>${prev && stars <= prev ? `<p class="mute">Your best is still ${prev} ${prev === 1 ? 'star' : 'stars'}.</p>` : ''}<p>+${coins} coins${bonus ? ' (includes +10 for finishing)' : ''}</p>
-   <div class="ldone"><div class="bar"><span style="width:${done / RL.length * 100}%"></span></div><span>${done} of ${RL.length} reading lessons done</span></div>${secDone ? `<p class="lribbon">\ud83c\udf80 You finished every ${lv < 9 ? 'Sounds and words' : 'Understanding stories'} lesson!</p>` : ''}
+   <div class="ldone"><div class="bar"><span style="width:${done / RL.length * 100}%"></span></div><span>${done} of ${RL.length} reading lessons done</span></div>${secDone ? `<p class="lribbon">\ud83c\udf80 You finished every ${lv < MBRead.PHON ? 'Sounds and words' : 'Understanding stories'} lesson!</p>` : ''}
    <div class="btns"><button class="big alt" id="lend">Lessons</button><button class="big go" id="lread">Read now</button></div>`
   : `<h2>Almost there!</h2><div class="bigchar"><svg viewBox="0 -20 200 320">${A.char(look(p), 'happy')}</svg></div><p style="font-size:22px">${right} of ${RD_CHECK} right. You need 4 to finish the lesson.</p><p>Let's look at the examples again, then try the check. You've got this!</p><p>+${coins} coins</p>
    <div class="btns"><button class="big alt" id="lend">Not now</button><button class="big go" id="lagain">Learn it again</button></div>`);
@@ -1814,7 +1821,7 @@ function renderReadLessons() {
  $('view').innerHTML = `<div class="row"><button class="back" id="rlback">Menu</button><b>Reading lessons</b><span class="mute" style="margin-left:auto">${done} of ${RL.length} done</span></div>
   <div class="bar"><span style="width:${done / RL.length * 100}%"></span></div>
   <p class="mute">Each lesson shows how it works with examples, then you try one with help. Pass the 5-question check to finish it and earn stars.</p>
-  ${sec('Sounds and words', 0, 9)}${sec('Understanding stories', 9, RL.length)}`;
+  ${sec('Sounds and words', 0, MBRead.PHON)}${sec('Understanding stories', MBRead.PHON, RL.length)}`;
  $('rlback').onclick = () => { RDV = 'menu'; render(); };
  $('view').querySelectorAll('[data-rl]').forEach(b => b.onclick = () => rdStart({mode: 'lesson', level: +b.dataset.rl}));
 }

@@ -70,25 +70,25 @@ const SAVE = {lv: 2, appv: 18, cur: 'p1', mute: true, bkNag: now, ps: [kid('p1',
   await tap('[data-tab="read"]'); await W(400);
   ok(await pg.$('#rdplace'), `${label}: first visit offers the reading check`);
   await tap('#rdplace'); await W(300); await tap('[data-rg="3"]'); await W(500);
-  let r = await rd(); ok(r && r.mode === 'place' && r.q.level === 11, `${label}: 3rd grade check starts at level 12 (got ${r && r.q.level})`);
+  let r = await rd(); ok(r && r.mode === 'place' && r.q.level === 15, `${label}: 3rd grade check starts at level 16 (got ${r && r.q.level})`);
   ok(await pg.$('#rpass'), `${label}: story shown for comprehension levels`);
-  // pass 12, 13, 14; miss 15 twice -> placed at level 15 (index 14)
+  // pass 16, 17, 18; miss 19 twice -> placed at level 19 (index 18)
   let plan = ['right', 'right', 'right', 'right', 'right', 'right', 'wrong', 'wrong'], seenLv = [];
   for (const h of plan) { r = await waitQ(); seenLv.push(r.q.level); await answer(h); await W(1500); await clearPops(); }
   ps = await st();
-  ok(ps[0].rd.level === 14 && ps[0].rd.placed > 0, `${label}: placed at reading level 15 (got ${ps[0].rd.level + 1}, saw ${seenLv})`);
-  ok(ps[0].rd.start && ps[0].rd.start.lv === 14, `${label}: start point saved`);
+  ok(ps[0].rd.level === 18 && ps[0].rd.placed > 0, `${label}: placed at reading level 19 (got ${ps[0].rd.level + 1}, saw ${seenLv})`);
+  ok(ps[0].rd.start && ps[0].rd.start.lv === 18, `${label}: start point saved`);
   ok(ps[0].alerts.some(a => a.type === 'place' && /Reading check/.test(a.txt)), `${label}: grown-ups told the start level`);
   ok(ps[0].level === 12, `${label}: math level untouched by reading check`);
   // the end card
   const endTxt = await pg.evaluate(() => document.getElementById('box').innerText);
-  ok(/reading level/i.test(endTxt) && /15/.test(endTxt), `${label}: end card shows the level`);
+  ok(/reading level/i.test(endTxt) && /19/.test(endTxt), `${label}: end card shows the level`);
   await tap('#rpgo'); await W(500);
 
   // --- practice: a miss highlights the answer sentence, second try counts as helped ---
   r = await waitQ(); ok(r.mode === 'practice', `${label}: practice started`);
   ok(await pg.evaluate(() => document.body.classList.contains('focus')) && !(await pg.isVisible('.tabs')) && !(await pg.isVisible('#scene')), `${label}: focus mode hides scene and tabs`);
-  ok(r.q.review && r.q.level < 14, `${label}: round opens with an easier warm-up (level ${r.q.level + 1})`);
+  ok(r.q.review && r.q.level < 18, `${label}: round opens with an easier warm-up (level ${r.q.level + 1})`);
   ok(await pg.$('.rtag'), `${label}: question shows its strategy badge`);
   if (r.q.passage) {
    await answer('wrong'); await W(200);
@@ -174,9 +174,9 @@ const SAVE = {lv: 2, appv: 18, cur: 'p1', mute: true, bkNag: now, ps: [kid('p1',
   const [gx, gy] = (await pg.evaluate(() => document.querySelector('#box p').innerText)).match(/\d+/g).map(Number);
   await pg.fill('#gk', String(gx * gy)); await tap('#gok'); await W(600);
   const rep = await pg.evaluate(() => document.getElementById('box').innerText);
-  ok((rep.match(/Reading level \d+ of 16/g) || []).length === 2, `${label}: report shows both reading levels`);
-  ok(/Started at level 15/.test(rep), `${label}: report shows the starting point`);
-  ok(/Reading lessons finished: 1 of 16/.test(rep) && /Reading lessons finished: 0 of 16/.test(rep), `${label}: report shows lessons finished`);
+  ok((rep.match(/Reading level \d+ of 20/g) || []).length === 2, `${label}: report shows both reading levels`);
+  ok(/Started at level 19/.test(rep), `${label}: report shows the starting point`);
+  ok(/Reading lessons finished: 1 of 20/.test(rep) && /Reading lessons finished: 0 of 20/.test(rep), `${label}: report shows lessons finished`);
   ok(/By question type/.test(rep) && /Detective|Right there|Big idea|Word clues/.test(rep), `${label}: report breaks down question types`);
   ok(/Read every story/.test(rep) && /The Lighthouse Keeper|Lighthouse Keeper/.test(await pg.evaluate(() => document.getElementById('box').textContent)), `${label}: story library listed for review`);
   ok(await pg.$('[data-a="rplace"]') && await pg.$('[data-a="rdn"]') && await pg.$('[data-a="rup"]'), `${label}: grown-up reading buttons`);

@@ -46,7 +46,7 @@ const SAVE = {lv: 2, appv: 14, cur: 'p1', mute: true, bkNag: Date.now(), ps: [KI
   const tr = await pg.evaluate(() => { const el = document.querySelector('.tree'), g = e => e.getBoundingClientRect(), t = g(el), v = g(document.getElementById('view')), qq = g(document.getElementById('qq')), lv = getComputedStyle(el, '::after'), tk = getComputedStyle(el, '::before');
    const top = t.top + parseFloat(lv.top), left = t.left + parseFloat(lv.left), right = t.right - parseFloat(lv.right);
    const apples = [...el.querySelectorAll('.apl:not(.gone)')].map(g), inside = apples.every(a => a.left >= left && a.right <= right && a.top >= top && a.bottom <= t.bottom);
-   const hit = apples.every(a => { const x = document.elementFromPoint(a.left + a.width / 2, a.top + a.height / 2); return x && x.closest('.apl'); });
+   const hit = [...el.querySelectorAll('.apl:not(.gone)')].every(e => { e.scrollIntoView({block: 'nearest'}); const a = g(e), x = document.elementFromPoint(a.left + a.width / 2, a.top + a.height / 2); return x && x.closest('.apl'); }); // scroll to each apple first, like a kid would on a small phone
    return {leaves: lv.content !== 'none' && /radial-gradient/.test(lv.backgroundImage), trunk: tk.content !== 'none' && +tk.zIndex < +lv.zIndex, inCard: Math.round(left - v.left) >= 0 && Math.round(v.right - right) >= 0, belowQ: Math.round(top - qq.bottom), inside, hit, n: apples.length}; });
   ok(tr.leaves && tr.trunk, `${nm}: tree has leaves and a trunk behind them`);
   ok(tr.inCard && tr.belowQ >= 0, `${nm}: tree fits the card and stays below the question (${tr.belowQ}px)`);
