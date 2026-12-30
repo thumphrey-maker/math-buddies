@@ -123,7 +123,18 @@ function choices(q) {
 }
 
 /* ---------- picture helpers for questions and hints (SVG strings) ---------- */
-const AP = (x, y, f, crossed, num) => `<g opacity="${crossed ? .35 : 1}"><circle cx="${x}" cy="${y}" r="15" fill="${f}"/><circle cx="${x - 5}" cy="${y - 5}" r="4.5" fill="#fff" opacity=".45"/><path d="M${x} ${y - 14} q2 -7 7 -9" stroke="#6b3e1f" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="${x + 8}" cy="${y - 16}" rx="5.5" ry="3" fill="#2fb36b"/>${crossed ? `<path d="M${x - 13} ${y - 13} L${x + 13} ${y + 13}" stroke="#1b2440" stroke-width="4" stroke-linecap="round"/>` : ''}${num ? `<text x="${x}" y="${y + 6}" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">${num}</text>` : ''}</g>`;
+let fruitId = 0;
+function apple(x,y,c) {
+ const id = 'fruit' + (++fruitId);
+ return `<g transform="translate(${x} ${y})">
+ <radialGradient id="${id}" cx=".3" cy=".26" r=".8"><stop stop-color="#fff"/><stop offset=".32" stop-color="#fff" stop-opacity=".18"/><stop offset=".6" stop-opacity="0"/><stop offset="1" stop-color="#421213" stop-opacity=".43"/></radialGradient>
+ <path d="M0 -10Q-2 -19 4 -22" fill="none" stroke="#6d3919" stroke-width="3" stroke-linecap="round"/>
+ <path d="M1 -17Q6 -24 14 -18Q9 -12 1 -17" fill="#4aa33d"/>
+ <path d="M0 -12C-17 -21 -21 1 -11 12Q-7 16 0 14Q8 17 12 11C20 -2 16 -20 0 -12" fill="${c}"/>
+ <path d="M0 -12C-17 -21 -21 1 -11 12Q-7 16 0 14Q8 17 12 11C20 -2 16 -20 0 -12" fill="url(#${id})"/>
+ <ellipse cx="-9" cy="-7" rx="2" ry="3.4" fill="#fff" opacity=".8" transform="rotate(22 -9 -7)"/></g>`;
+}
+const AP = (x, y, f, crossed, num) => `<g opacity="${crossed ? .35 : 1}">${apple(x,y,f)}${crossed ? `<path d="M${x - 13} ${y - 13} L${x + 13} ${y + 13}" stroke="#1b2440" stroke-width="4" stroke-linecap="round"/>` : ''}${num ? `<text x="${x}" y="${y + 6}" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">${num}</text>` : ''}</g>`;
 function apples(n, o = {}) {
  const per = 5, rows = Math.ceil(n / per) || 1, w = per * 40 + 4;
  let s = '';
@@ -278,5 +289,5 @@ const MISTAKES = {
  other: {n: 'Other slips', g: 'No single pattern. Watch them solve one out loud to see the thinking.', k: ''}
 };
 
-G.MBMath = {L, gen, text, say, solve, choices, visual, hint, story, why, MISTAKES, pl, SKN, sym: {MI, TI, DV}, pics: {apples, tenFrame, numberLine, columns, array, groups, blocks}};
+G.MBMath = {L, gen, text, say, solve, choices, visual, hint, story, why, MISTAKES, pl, SKN, sym: {MI, TI, DV}, pics: {apple, apples, tenFrame, numberLine, columns, array, groups, blocks}};
 })(typeof window !== 'undefined' ? window : globalThis);

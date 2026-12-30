@@ -41,7 +41,7 @@ function fix(p) { const d = newP(p.name || 'Buddy', p.g || 'boy'); for (const k 
    - A copy is also made once a week. The last 4 copies are kept and can be restored from Grown-ups.
    - Save data that can't be read is copied aside, never thrown away.
    - save() refuses to write fewer players than were there, unless a grown-up deleted one or restored a backup. */
-const APPV = 22;
+const APPV = 23;
 const SNAPS = KEY + '.snaps';
 function snaps() { try { const l = JSON.parse(localStorage.getItem(SNAPS) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
 function snapshot(raw, why, v) {
@@ -209,7 +209,7 @@ function showTrophy(done) {
   [523, 659, 784, 1047, 784, 1047, 1319, 1568].forEach((f, i) => tone(f, .3, 'triangle', i * .14));
   setTimeout(confetti, 700); setTimeout(confetti, 1400);
   const champ = Object.assign({}, L, {eq: Object.assign({}, p.eq, {head: 'u-crown', back: 'u-cape', shoes: 'u-champ', top: 'u-champ', bottom: 'u-champ', dress: p.g === 'girl' ? 'u-champ' : null, hand: null, face: null, neck: null})});
-  show(`<div class="uber"><h2>GALAXY CHAMPION!</h2><p style="font-size:20px">You won all ${TROPHIES.length} trophies! That's the biggest prize in Math Buddies.</p><div class="uberstage"><svg viewBox="0 -40 200 340" class="uberkid">${A.char(champ, 'happy')}</svg><svg viewBox="-68 -115 136 120" class="uberpet"><g class="pidle">${A.pet('phoenix')}</g></svg></div><p style="font-size:18px">You get the <b>Champion outfit</b>, the <b>Aurora cape</b>, the <b>Champion crown</b> and the <b>Rainbow Phoenix</b>!</p><div class="btns"><button class="big go" id="tw">Wear it all!</button><button class="big alt" id="tl">Later</button></div></div>`);
+  show(`<div class="uber"><h2>GALAXY CHAMPION!</h2><p style="font-size:20px">You won all ${TROPHIES.length} trophies! That's the biggest prize in Math Buddies.</p><div class="uberstage"><svg viewBox="0 -40 200 340" class="uberkid">${A.char(champ, 'happy')}</svg><svg viewBox="-68 -115 136 120" class="uberpet"><g class="petMove">${A.pet('phoenix')}</g></svg></div><p style="font-size:18px">You get the <b>Champion outfit</b>, the <b>Aurora cape</b>, the <b>Champion crown</b> and the <b>Rainbow Phoenix</b>!</p><div class="btns"><button class="big go" id="tw">Wear it all!</button><button class="big alt" id="tl">Later</button></div></div>`);
   speak('Galaxy Champion! You won every trophy!');
   $('tw').onclick = () => { ['top:u-champ', 'bottom:u-champ', 'head:u-crown', 'back:u-cape', 'shoes:u-champ', 'pet:phoenix'].concat(p.g === 'girl' ? ['dress:u-champ'] : []).forEach(k => wear(p, A.IT[k])); p.eq.hand = null; p.eq.face = null; p.eq.neck = null; p.fresh = p.fresh.filter(k => !t.gift.includes(k)); save(); hide(); drawScene(); drawTop(); setTimeout(() => { kidAct('flip'); petAct('spin'); petSay('You are a CHAMPION!'); fx('star', 158, 120, 12); }, 80); showTrophy(done); };
  } else {
@@ -226,7 +226,7 @@ function renderTrophies() {
  const champ = Object.assign({}, L, {eq: Object.assign({}, p.eq, {head: 'u-crown', back: 'u-cape', shoes: 'u-champ', top: 'u-champ', bottom: 'u-champ', dress: p.g === 'girl' ? 'u-champ' : null, hand: null, face: null, neck: null})});
  const card = t => { const done = !!p.tro[t.id], v = done ? t.goal : Math.min(t.v(p), t.goal), it = A.IT[t.gift[0]]; return `<div class="tro ${done ? 'won' : ''}"><div class="troi">${done ? TROPHY_SVG() : TROPHY_SVG('#dfe4ee', '#b8c0d0')}</div><div class="trot"><b>${esc(t.n)}</b><span class="mute">${esc(t.how)}</span><div class="bar"><span style="width:${Math.round(v / t.goal * 100)}%"></span></div><span class="mute">${done ? 'Won!' : `${v} of ${t.goal}`}</span>${t.each && !done ? `<div class="secs">${SECS.map(([k, nm]) => `<span class="${p.cnt[k] >= t.each ? 'met' : ''}">${nm} ${Math.min(p.cnt[k], t.each)}/${t.each}</span>`).join('')}</div>` : ''}</div><div class="trog ${done ? '' : 'lockd'}">${A.icon(it, L)}<span>${esc(it.n)}</span></div></div>`; };
  $('view').innerHTML = `<div class="row"><button class="back" data-menu>Menu</button><b>Trophies</b><span class="mute" style="margin-left:auto">${won} of ${TROPHIES.length} won</span></div>
- <div class="ubercard ${uberWon ? 'won' : ''}"><div class="uberpics"><svg viewBox="0 -40 200 340">${A.char(champ, uberWon ? 'happy' : 'smile')}</svg><svg viewBox="-68 -115 136 120"><g class="pidle">${A.pet('phoenix')}</g></svg></div><div><span class="mute" style="color:#ffe9a8">Super prizes</span><b>Galaxy Champion</b><span>${uberWon ? 'You did it! The whole outfit and the Rainbow Phoenix are yours.' : `Win all ${TROPHIES.length} trophies to unlock the Champion outfit, crown, Aurora cape and the Rainbow Phoenix.`}</span><div class="bar"><span style="width:${Math.round(won / TROPHIES.length * 100)}%"></span></div><span>${won} of ${TROPHIES.length} trophies</span></div></div>
+ <div class="ubercard ${uberWon ? 'won' : ''}"><div class="uberpics"><svg viewBox="0 -40 200 340">${A.char(champ, uberWon ? 'happy' : 'smile')}</svg><svg viewBox="-68 -115 136 120"><g class="petMove">${A.pet('phoenix')}</g></svg></div><div><span class="mute" style="color:#ffe9a8">Super prizes</span><b>Galaxy Champion</b><span>${uberWon ? 'You did it! The whole outfit and the Rainbow Phoenix are yours.' : `Win all ${TROPHIES.length} trophies to unlock the Champion outfit, crown, Aurora cape and the Rainbow Phoenix.`}</span><div class="bar"><span style="width:${Math.round(won / TROPHIES.length * 100)}%"></span></div><span>${won} of ${TROPHIES.length} trophies</span></div></div>
  <div class="tros">${TROPHIES.map(card).join('')}</div>`;
 }
 const MONTH = 30 * 864e5;
@@ -265,7 +265,6 @@ function suggestion(p) {
 }
 const P = () => S.ps.find(x => x.id === S.cur);
 function playerFace(p) {
- if (A.starter(p,p.eq)) return `<span aria-hidden="true" class="playerFace ${p.g === 'girl' ? 'girl' : ''}"></span>`;
  return `<svg class="head" viewBox="30 30 140 140">${A.char(Object.assign(look(p), {eq: Object.assign({}, p.eq, {back: null, hand: null})}))}</svg>`;
 }
 const look = p => ({name: p.name, g: p.g, skin: p.skin, hair: p.hair, hc: p.hc, eye: p.eye, eq: p.eq});
@@ -297,15 +296,29 @@ function speak(t) {
 /* ---------------- tiny animation engine ---------------- */
 function tw(dur, f, done) { if (RM.matches) { f(1); if (done) done(); return; } const t0 = performance.now(); const st = n => { const t = Math.min(1, (n - t0) / dur); f(t); if (t < 1) requestAnimationFrame(st); else if (done) done(); }; requestAnimationFrame(st); }
 const ease = t => t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
-let acting = false;
-function setMood(m) { const ch = document.querySelector('#kid .ch'); if (ch) ch.setAttribute('data-m', m); }
+const acting = new WeakSet();
+function companion() {
+ const p = P();
+ return `<svg aria-hidden="true" viewBox="-35 -38 ${p.eq.pet ? 368 : 270} 352">${A.char(look(p))}${p.eq.pet ? `<g class="pact" transform="translate(260 289)"><g class="petMove">${A.pet(p.eq.pet)}</g></g>` : ''}</svg>`;
+}
+function mentor() {
+ return `<button type="button" class="mentor" aria-label="Wave to your buddy">${companion()}</button>`;
+}
+function activeBuddy() {
+ return document.querySelector('#ov:not([hidden]) .bigchar, #ov:not([hidden]) .uberstage') ||
+  (document.body.classList.contains('focus') ? document.querySelector('#view .mentor') || $('coach') : $('kid'));
+}
 let LAST_ACT = null;
-function kidAct(name) {
+function kidAct(name, root = activeBuddy()) {
  LAST_ACT = name;
- const k = document.querySelector('#kid .act'); if (!k) return; if (acting) { if (name === 'hmm') setMood('hmm'); return; } acting = true;
- const aL = document.querySelector('#kid .armL'), aR = document.querySelector('#kid .armR');
+ const k = root?.querySelector('.pose');
+ if (!k || acting.has(k)) return;
+ acting.add(k);
+ const ch = k.closest('.ch');
+ const setMood = m => ch.setAttribute('data-m',m);
+ const aL = k.querySelector('.armL'), aR = k.querySelector('.armR');
  const arms = (l, r) => { if (aL) aL.setAttribute('transform', `rotate(${l.toFixed(1)} 73 167)`); if (aR) aR.setAttribute('transform', `rotate(${r.toFixed(1)} 127 167)`); };
- const end = () => { k.removeAttribute('transform'); arms(0, 0); setMood('smile'); acting = false; };
+ const end = () => { k.removeAttribute('transform'); arms(0, 0); setMood('smile'); acting.delete(k); };
  setMood(name === 'hmm' ? 'hmm' : name === 'wow' ? 'wow' : 'happy');
  const sin = Math.sin, PI = Math.PI;
  const moves = {
@@ -322,7 +335,7 @@ function kidAct(name) {
  tw(m[0], m[1], end);
 }
 function petAct(kind = 'hop') {
- const g = document.querySelector('#pet .pact'); if (!g) return;
+ const g = activeBuddy()?.querySelector('.petMove') || document.querySelector('#pet .pact'); if (!g) return;
  if (kind === 'spin') tw(800, t => { let sx = Math.cos(2 * Math.PI * ease(t)); if (Math.abs(sx) < .03) sx = .03; g.setAttribute('transform', `scale(${sx.toFixed(3)} 1)`); }, () => g.removeAttribute('transform'));
  else tw(600, t => g.setAttribute('transform', `translate(0 ${(-34 * Math.sin(Math.PI * t)).toFixed(1)})`), () => g.removeAttribute('transform'));
 }
@@ -376,7 +389,25 @@ function applyItem(st, it) {
  return {eq, deco};
 }
 function shown() { const p = P(); let st = {eq: Object.assign({}, p.eq), deco: p.deco.slice()}; if (PREV) st = applyItem(st, PREV); return st; }
-function drawScene() { const p = P(); if (!p) return; const st = shown(); $('scene').classList.toggle('meadow', (!st.eq.bg || st.eq.bg === 'meadow') && !st.eq.house); $('scene').innerHTML = A.scene(look(p), st.eq, st.deco); }
+function drawScene() { const p = P(); if (!p) return; const st = shown(); $('scene').classList.toggle('meadow', !st.eq.bg || st.eq.bg === 'meadow'); $('scene').innerHTML = A.scene(look(p), st.eq, st.deco); }
+// Align a purchased house with the hillside on wide menus. In all other
+// views the original 480-by-300 scene coordinates are used.
+function positionHome() {
+ const house = $('house'), st = $('scene');
+ if (!house || !house.firstElementChild) return;
+ if (!st.classList.contains('meadow') || !document.querySelector('.quest')) {
+  house.removeAttribute('transform'); return;
+ }
+ const frame = st.getBoundingClientRect(), art = st.firstElementChild.getBoundingClientRect();
+ if (!art.height || !frame.width) return;
+ const unit = art.height / 300, phone = innerWidth <= 660;
+ const x = (frame.left + frame.width*(phone ? .81 : .89) - art.left) / unit;
+ const y = (frame.top + frame.height*.68 - art.top) / unit;
+ const scale = Math.min(.92, (phone ? .32 : .19)*frame.width/(190*unit));
+ house.setAttribute('transform',`translate(${x} ${y}) scale(${scale}) translate(-385 -240)`);
+}
+new ResizeObserver(positionHome).observe($('scene'));
+new MutationObserver(positionHome).observe($('scene'),{childList:true});
 function drawTop() {
  const p = P(); if (!p) return;
  $('coins').innerHTML = COIN + `<span>${p.coins}</span>`;
@@ -412,8 +443,13 @@ $('scene').addEventListener('click', e => {
  if (w === 'kid') { const m = pick(['jump', 'twirl', 'flip', 'dance', 'wave', 'giggle']); kidAct(m); sfx.boing(); kidSay(pick([`Hi ${p.name.slice(0, 10)}!`, 'Hee hee!', 'Wheee!', 'Math time!', 'Look at me!', 'That tickles!', 'High five!', "Let's play!"])); fx(pick(['heart', 'star']), 158, 110, 4); }
  else if (w === 'pet') { petAct(pick(['hop', 'hop', 'spin'])); const it = A.get('pet', p.eq.pet); petSay(it ? it.say : 'Hi!'); fx('heart', 262, 220, 4); tone(pick([880, 990, 1100]), .15, 'triangle'); }
  else if (w === 'house') {
-  document.querySelectorAll('#house .win').forEach(x => { if (!x.dataset.f) x.dataset.f = x.getAttribute('fill'); x.setAttribute('fill', x.getAttribute('fill') === '#ffe066' ? x.dataset.f : '#ffe066'); });
-  const d = document.querySelector('#house .door'); if (d) { const dx = +d.dataset.x || 0; tw(1200, tt => { const s = 1 - .75 * Math.sin(Math.PI * tt); d.setAttribute('transform', `translate(${dx} 0) scale(${s.toFixed(3)} 1) translate(${-dx} 0)`); }, () => d.removeAttribute('transform')); }
+  const building = t.querySelector('.building');
+  if (building) {
+   building.classList.toggle('lit');
+   tw(540, f => building.setAttribute('transform', `rotate(${4*Math.sin(4*Math.PI*f)*(1-f)} 385 240)`), () => building.removeAttribute('transform'));
+   const pt = new DOMPoint(385,126).matrixTransform(t.getCTM()).matrixTransform($('fx').getCTM().inverse());
+   fx('spark',pt.x,pt.y,7);
+  }
   const sm = document.querySelector('#house .smoke'); if (sm) { sm.setAttribute('opacity', '.9'); setTimeout(() => sm.setAttribute('opacity', '0'), 1400); }
   tone(520, .1, 'square', 0, .05); tone(780, .1, 'square', .1, .05);
  } else if (w === 'deco') decoTap(t, t.dataset.d);
@@ -434,7 +470,7 @@ function decoTap(g, id) {
 }
 /* little idle life */
 setInterval(() => {
- if (document.hidden || !P() || acting || (RUN && RUN.mode === 'trial') || !$('ov').hidden) return;
+ if (document.hidden || document.body.classList.contains('focus') || !P() || acting.has(activeBuddy()?.querySelector('.pose')) || (RUN && RUN.mode === 'trial') || !$('ov').hidden) return;
  const r = Math.random();
  if (r < .25) { kidAct('wave'); if (Math.random() < .5) kidSay(pick(['Tap me!', 'Hi there!', 'Ready for math?'])); }
  else if (r < .45 && document.querySelector('#pet')) petAct('hop');
@@ -729,7 +765,7 @@ function mechFor(r, q) {
  const k = m[r.results.length % m.length];
  return k === 'tap' ? null : k;
 }
-const APL = c => `<svg viewBox="0 -5 40 46" aria-hidden="true"><circle cx="20" cy="22" r="16" fill="${c}"/><circle cx="14" cy="16" r="4.5" fill="#fff" opacity=".45"/><path d="M20 7 q2 -7 7 -9" stroke="#6b3e1f" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="28" cy="-1" rx="5.5" ry="3" fill="#2fb36b"/></svg>`;
+const APL = c => `<svg viewBox="0 -5 40 46" aria-hidden="true">${M.pics.apple(20,22,c)}</svg>`;
 const aplH = (i, cls = '', c = '#e8413c', num = '') => `<button class="apl ${cls}" data-a="${i}" aria-label="apple">${APL(c)}<span class="n">${num}</span></button>`;
 const BIRD = '<svg viewBox="0 0 64 54" aria-hidden="true"><ellipse cx="30" cy="34" rx="21" ry="16" fill="#5aa9e6"/><circle cx="40" cy="22" r="12" fill="#5aa9e6"/><circle cx="44" cy="19" r="3" fill="#1b2440"/><path d="M51 21 L62 25 L51 29Z" fill="#ffb02e" class="beak"/><path d="M14 32 Q2 20 22 24Z" fill="#3b86c6"/><path d="M24 49 v4 M34 49 v4" stroke="#ffb02e" stroke-width="3"/></svg>';
 const shake = b => { b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); };
@@ -812,7 +848,7 @@ function mFeed(el, q, assist) {
   const b = e.target.closest('.apl'); if (!b || r.lock || b.classList.contains('gone')) return;
   if (fed >= q.y) { shake(b); $('bcnt').textContent = 'The birds are full!'; return; }
   b.classList.add('gone'); el.querySelectorAll('.bird')[fed].classList.add('fed'); fed++; tone(500 + fed * 50, .1, 'triangle'); sayIt(String(fed));
-  $('bcnt').textContent = fed < q.y ? `${M.pl(fed, 'bird', 'birds')} fed` : 'Yum! All fed.';
+  $('bcnt').textContent = fed < q.y ? `${M.pl(fed, 'bird', 'birds')} fed` : 'The birds are full! Count what’s left.';
   if (fed === q.y) setTimeout(ask, 600);
  };
  if (!q.y) setTimeout(ask, 50);
@@ -1105,8 +1141,9 @@ function renderRun() {
  if (r.phase === 'learn') {
   const L = r.les, st = L.steps[r.step], n = L.steps.length, last = r.step === n - 1;
   $('view').innerHTML = runHeader() + `<div class="hintbox lesson">
-   ${r.step === 0 ? `<div class="goal">${esc(L.goal)}</div><div class="words">${L.words.map(([w, m]) => `<span><b>${esc(w)}</b>: ${esc(m)}</span>`).join('')}</div>` : ''}
-   <span class="mute">Step ${r.step + 1} of ${n}</span>
+   <div class="lessonIntro">${mentor()}<div><div class="goal">${esc(L.goal)}</div>
+   ${r.step === 0 ? `<div class="words">${L.words.map(([w, m]) => `<span><b>${esc(w)}</b>: ${esc(m)}</span>`).join('')}</div>` : ''}
+   <span class="mute">Step ${r.step + 1} of ${n}</span></div></div>
    ${st.t.map(l => `<p class="${st.act ? 'do' : ''}">${esc(l)}</p>`).join('')}${st.act ? '<div class="act" id="act"></div>' : st.pic ? `<div class="vis">${st.pic}</div>` : ''}
    ${last && L.tip ? `<div class="tip"><b>Tip:</b> ${esc(L.tip)}</div>` : ''}
    <div class="steps">${L.steps.map((_, i) => `<i class="${i === r.step ? 'now' : i < r.step ? 'ok' : ''}"></i>`).join('')}</div></div>
@@ -1122,12 +1159,12 @@ function renderRun() {
    if ($('trynow')) $('trynow').onclick = () => { r.phase = 'try'; r.q = null; nextQ(); };
   };
   btns();
-  if (st.act) { const idx = r.step; drawAct(st.act, $('act'), () => { if (RUN !== r || r.step !== idx) return; r.done[idx] = true; btns(); const b = $('lnext') || $('trynow'); if (b) b.classList.add('ready'); }); }
+  if (st.act) { const idx = r.step; drawAct(st.act, $('act'), () => { if (RUN !== r || r.step !== idx) return; r.done[idx] = true; kidAct('wow'); petAct(); btns(); const b = $('lnext') || $('trynow'); if (b) b.classList.add('ready'); }); }
   return;
  }
  if (r.hint) {
   const h = M.hint(q);
-  $('view').innerHTML = runHeader() + `<div class="hintbox"><h3>Let's work it out</h3><div class="q sm">${esc(M.text(q))}</div>${h.svg ? `<div class="vis">${h.svg}</div>` : ''}${h.lines.map(l => `<p>${esc(l)}</p>`).join('')}<div class="big-a">The answer is ${q.a}</div>${!r.hintOnly && r.err && M.MISTAKES[r.err] && M.MISTAKES[r.err].k ? `<div class="tip"><b>Remember:</b> ${esc(M.MISTAKES[r.err].k)}</div>` : ''}<div class="btns">${r.mode === 'practice' && !r.hintOnly && skillInfo(P(), q.sk).st === 'help' ? '<button class="big alt" id="takeles">Show me a lesson</button>' : ''}<button class="big go" id="gotit">${r.hintOnly ? 'Now I try!' : 'Got it!'}</button></div></div>`;
+  $('view').innerHTML = runHeader() + `<div class="hintbox"><div class="lessonIntro">${mentor()}<h3>Let's work it out</h3></div><div class="q sm">${esc(M.text(q))}</div>${h.svg ? `<div class="vis">${h.svg}</div>` : ''}${h.lines.map(l => `<p>${esc(l)}</p>`).join('')}<div class="big-a">The answer is ${q.a}</div>${!r.hintOnly && r.err && M.MISTAKES[r.err] && M.MISTAKES[r.err].k ? `<div class="tip"><b>Remember:</b> ${esc(M.MISTAKES[r.err].k)}</div>` : ''}<div class="btns">${r.mode === 'practice' && !r.hintOnly && skillInfo(P(), q.sk).st === 'help' ? '<button class="big alt" id="takeles">Show me a lesson</button>' : ''}<button class="big go" id="gotit">${r.hintOnly ? 'Now I try!' : 'Got it!'}</button></div></div>`;
   $('gotit').onclick = () => { if (r.hintOnly) { r.hint = false; r.hintOnly = false; renderRun(); } else after(); };
   if ($('takeles')) $('takeles').onclick = () => startRun({mode: 'lesson', level: q.sk});
   if (P().auto && !S.mute) speak(hintSpeech());
@@ -1247,7 +1284,7 @@ function afterCore() {
 }
 function reteach(lv, down) {
  const p = P(); p.taught[lv] = Date.now(); save(); kidAct('hmm');
- show(`<h2>Let's learn it again!</h2><div class="bigchar"><svg viewBox="0 -20 200 320">${A.char(look(p), 'smile')}</svg></div><p style="font-size:20px"><b>${esc(M.L[lv].n)}</b> is tricky. That's okay! Let me show you how, step by step.${down ? ` Then we'll warm up with <b>${esc(M.L[p.level].n)}</b>.` : ''}</p><div class="btns"><button class="big go" id="okb">Show me!</button></div>`);
+ show(`<h2>Let's learn it again!</h2><div class="bigchar">${companion()}</div><p style="font-size:20px"><b>${esc(M.L[lv].n)}</b> is tricky. That's okay! Let me show you how, step by step.${down ? ` Then we'll warm up with <b>${esc(M.L[p.level].n)}</b>.` : ''}</p><div class="btns"><button class="big go" id="okb">Show me!</button></div>`);
  $('okb').onclick = () => { hide(); startRun({mode: 'lesson', level: lv, back: 'practice', re: true}); };
 }
 /* adaptive: aim for about 80% right */
@@ -1259,7 +1296,7 @@ function adapt(p) {
 }
 function levelUp() {
  const p = P(); sfx.up(); confetti(); celebrate(true);
- show(`<h2>Level up!</h2><div class="bigchar"><svg viewBox="0 -20 200 320">${A.starter(p,p.eq) || A.char(look(p), 'happy')}</svg></div><p style="font-size:22px">Now playing <b>${esc(M.L[p.level].n)}</b>.<br>Bonus: +10 coins!</p><div class="btns"><button class="big go" id="okb">Keep going</button></div>`);
+ show(`<h2>Level up!</h2><div class="bigchar">${companion()}</div><p style="font-size:22px">Now playing <b>${esc(M.L[p.level].n)}</b>.<br>Bonus: +10 coins!</p><div class="btns"><button class="big go" id="okb">Keep going</button></div>`);
  $('okb').onclick = () => { hide(); nextQ(); };
 }
 function finishLesson() {
@@ -1272,7 +1309,7 @@ function finishLesson() {
  save(); drawTop(); sfx.win(); confetti(); celebrate(true);
  let nxt = r.level + 1 < M.L.length - 1 ? r.level + 1 : null;
  if (nxt !== null && !(nxt <= p.level + 1 || p.lessons[nxt]) || !good) nxt = null;
- show(`<h2>${good ? 'Lesson complete!' : "Let's try that again!"}</h2><div style="display:flex;justify-content:center">${starsHTML(stars).replace(/<i /g, '<i style="width:44px;height:44px" ')}</div><p style="font-size:20px">${first} of 5 right on the first try. +${r.coins + bonus} coins</p>${msg}<div class="btns"><button class="big alt" id="m1">Lessons</button>${!good ? '<button class="big go" id="m4">Try again</button>' : ''}${nxt !== null ? `<button class="big go" id="m2">Next lesson</button>` : ''}</div>`);
+ show(`<h2>${good ? 'Lesson complete!' : "Let's try that again!"}</h2><div class="bigchar">${companion()}</div><div style="display:flex;justify-content:center">${starsHTML(stars).replace(/<i /g, '<i style="width:44px;height:44px" ')}</div><p style="font-size:20px">${first} of 5 right on the first try. +${r.coins + bonus} coins</p>${msg}<div class="btns"><button class="big alt" id="m1">Lessons</button>${!good ? '<button class="big go" id="m4">Try again</button>' : ''}${nxt !== null ? `<button class="big go" id="m2">Next lesson</button>` : ''}</div>`);
  if (r.back === 'practice') {
   if (!good) note(p, 'together', r.level, `${p.name} had a re-teach lesson on ${M.L[r.level].n} and it's still tricky (${first} of 5 on the first try). This is a good one to practise together.`);
   $('box').querySelector('.btns').innerHTML = '<button class="big go" id="m7">Back to practice</button>';
@@ -1289,7 +1326,7 @@ function finishLesson() {
    that wasn't passed. One try per question and no hints: it's a check, not a lesson. */
 function placeIntro() {
  const p = P(), monthly = !!p.placed, from = checkStart(p);
- show(`<h2>${monthly ? 'Monthly level check!' : "Let's find your level!"}</h2><div class="bigchar"><svg viewBox="0 -20 200 320">${A.starter(p,p.eq) || A.char(look(p), 'happy')}</svg></div><p style="font-size:20px">${monthly ? `It's been a month. Let's see how much you've grown! We'll start with <b>${esc(M.L[from].n)}</b> and go up.` : "I'll start with easy questions, then they get harder. Just do your best. It's fine to not know some!"}</p><div class="btns"><button class="big alt" id="pskip">${monthly ? 'Not now' : 'Start from the beginning'}</button><button class="big go" id="pgo">Let's go!</button></div>`);
+ show(`<h2>${monthly ? 'Monthly level check!' : "Let's find your level!"}</h2><div class="bigchar">${companion()}</div><p style="font-size:20px">${monthly ? `It's been a month. Let's see how much you've grown! We'll start with <b>${esc(M.L[from].n)}</b> and go up.` : "I'll start with easy questions, then they get harder. Just do your best. It's fine to not know some!"}</p><div class="btns"><button class="big alt" id="pskip">${monthly ? 'Not now' : 'Start from the beginning'}</button><button class="big go" id="pgo">Let's go!</button></div>`);
  $('pgo').onclick = () => monthly ? (hide(), startRun({mode: 'place', level: from, from, monthly, was: p.level})) : pickGrade();
  $('pskip').onclick = () => { if (monthly) p.snooze = Date.now() + 3 * 864e5; else p.placed = Date.now(); save(); hide(); render(); };
 }
@@ -1337,7 +1374,7 @@ function finishPlace(top) {
  for (let i = 0; i < known; i++) syncSkill(p, i);
  if (!r.monthly) note(p, 'place', start, known ? `Level check: ${p.name} already knows ${known} skill${known === 1 ? '' : 's'} (up to ${M.L[known - 1].n}). Practice starts at ${M.L[start].n}.` : `Level check: ${p.name} starts at the very beginning, ${M.L[0].n}.`);
  save(); drawTop(); sfx.win(); confetti(); celebrate(true);
- show(`<h2>Level check done!</h2><div class="bigchar"><svg viewBox="0 -20 200 320">${A.starter(p,p.eq) || A.char(look(p), 'happy')}</svg></div><p style="font-size:20px">${r.monthly ? (found > r.was ? `You've grown! You moved up <b>${found - r.was} skill${found - r.was === 1 ? '' : 's'}</b>!` : found < r.was ? "Good work! We'll practise a few older ones too." : 'Great job! You remembered everything.') : known ? `You already know <b>${known} skill${known === 1 ? '' : 's'}</b>!` : "We'll start with the basics. You'll be climbing fast!"}</p><p style="font-size:20px">Your level: <b>${esc(M.L[start].n)}</b></p><div class="btns"><button class="big alt" id="m1">Menu</button><button class="big go" id="m6">Start practice</button></div>`);
+ show(`<h2>Level check done!</h2><div class="bigchar">${companion()}</div><p style="font-size:20px">${r.monthly ? (found > r.was ? `You've grown! You moved up <b>${found - r.was} skill${found - r.was === 1 ? '' : 's'}</b>!` : found < r.was ? "Good work! We'll practise a few older ones too." : 'Great job! You remembered everything.') : known ? `You already know <b>${known} skill${known === 1 ? '' : 's'}</b>!` : "We'll start with the basics. You'll be climbing fast!"}</p><p style="font-size:20px">Your level: <b>${esc(M.L[start].n)}</b></p><div class="btns"><button class="big alt" id="m1">Menu</button><button class="big go" id="m6">Start practice</button></div>`);
  $('m1').onclick = () => { hide(); stopRun(); MV = 'menu'; render(); };
  $('m6').onclick = () => { hide(); startRun({mode: 'practice'}); };
 }
@@ -1529,7 +1566,12 @@ function lookEditor(o, withGender) {
 }
 
 /* ---------------- overlays ---------------- */
-function show(h, wide) { $('box').className = 'box' + (wide ? ' wide' : ''); $('box').innerHTML = h; $('ov').hidden = false; }
+function show(h, wide) { $('box').className = 'box' + (wide ? ' wide' : ''); $('box').innerHTML = h; $('ov').hidden = false;
+ if ($('box').querySelector('.bigchar, .uberstage')) {
+  kidAct(P()?.cheer && P().cheer !== 'mix' ? P().cheer : 'wave');
+  if ($('box').querySelector('.petMove')) petAct();
+ }
+}
 function hide() {
  $('ov').hidden = true; $('box').onclick = null;
  // A trophy earned at the end of a run pops up as soon as the results screen closes (never mid-trial or mid-check).
@@ -1543,12 +1585,14 @@ function creator() {
  const o = {g: null, skin: 1, hair: 0, hc: 1, eye: 0, name: ''};
  const pv = () => { const t = newP('x', o.g || 'boy'); return Object.assign({}, o, {eq: t.eq}); };
  const step1 = () => {
-  show(`<h2>Make your buddy!</h2><p>Choose a buddy to get started.</p><div class="gb"><button data-g="boy"><span class="portrait boy"></span>Boy</button><button data-g="girl"><span class="portrait girl"></span>Girl</button></div>${P() || S.ps.length ? '<button class="big alt" id="bk">Back</button>' : ''}`);
+  const portrait = (g,hair) => `<svg class="portrait" viewBox="-12 -16 224 330" aria-hidden="true">${A.char(newP('Buddy',g,1,hair,1,0))}</svg>`;
+  show(`<h2>Make your buddy!</h2><p>Choose a buddy to get started.</p><div class="gb"><button data-g="boy">${portrait('boy',0)}Boy</button><button data-g="girl">${portrait('girl',9)}Girl</button></div>${P() || S.ps.length ? '<button class="big alt" id="bk">Back</button>' : ''}`);
+  $('box').querySelectorAll('.portrait').forEach(el => kidAct('wave',el));
   $('box').onclick = e => { const t = e.target.closest('[data-g]'); if (t) { o.g = t.dataset.g; o.hair = o.g === 'girl' ? 9 : 0; step2(); } if (e.target.id === 'bk') players(); };
  };
  const step2 = () => {
   const draw = () => {
-   $('pv').innerHTML = `<svg viewBox="-10 -20 220 320">${A.starter(o,pv().eq) || A.char(pv(), 'happy')}</svg>`;
+   $('pv').innerHTML = `<svg viewBox="-10 -20 220 320">${A.char(pv(), 'happy')}</svg>`;
    $('opts').innerHTML = lookEditor(pv(), true);
   };
   show(`<h2>Make your buddy!</h2><div class="builder"><div class="pv" id="pv"></div><div class="opts"><div class="lbl">Your name</div><input type="text" id="nm" maxlength="14" autocomplete="off" placeholder="Type your name" value="${esc(o.name)}"><div id="opts"></div></div></div><div class="btns mkbar"><button class="big alt" id="bk2">Back</button><button class="big go" id="mk">Let's play!</button></div>`, true);
@@ -1690,9 +1734,9 @@ function renderReadQ() {
  const T = q.tag && MBRead.TAGS[q.tag];
  const sent = (s, i) => r.prove ? `<button class="ps pv" data-pi="${i}">${esc(s)}</button>` : `<span class="ps${r.hl === i ? ' hl' : ''}${r.pf === i ? ' pf' : ''}">${esc(s)}</span>`;
  const passage = q.passage ? `${r.prove ? `<div class="pvhint" id="pvhint">\ud83d\udd75\ufe0f Bonus coin: ${esc(T.prove.toLowerCase())}</div>` : ''}<div class="passage${r.prove ? ' proving' : ''}" id="rpass">${q.title ? `<h3>${esc(q.title)}</h3>` : ''}${q.passage.map(sent).join(' ')}</div>` : '';
- const pic = q.pic ? `<div class="rpic" aria-hidden="true">${q.pic}</div>` : '';
+ const pic = q.pic ? `<div class="rpic" aria-hidden="true">${lessonPicture(q.pic)}</div>` : '';
  const word = q.word ? `<b class="rword${q.kind === 'ending' ? ' rsent' : ''}">${esc(q.word)}</b>` : '';
- const ch = q.choices.map((c, i) => `<button data-ri="${i}" class="${r.wrong.includes(i) ? 'x' : ''}${r.done && c.v === q.a ? ' right' : ''}" ${r.wrong.includes(i) || r.done ? 'disabled' : ''}>${c.e ? `<span class="re" aria-hidden="true">${c.e}</span>` : ''}<span>${esc(c.v)}</span></button>`).join('');
+ const ch = q.choices.map((c, i) => `<button data-ri="${i}" class="${r.wrong.includes(i) ? 'x' : ''}${r.done && c.v === q.a ? ' right' : ''}" ${r.wrong.includes(i) || r.done ? 'disabled' : ''}>${c.e ? `<span class="re" aria-hidden="true">${lessonPicture(c.e)}</span>` : ''}<span>${esc(c.v)}</span></button>`).join('');
  $('view').innerHTML = `<div class="rd-run"><div class="row rd-head"><button class="back" id="rdback">Menu</button><span class="mute">${head}</span><span style="margin-left:auto" class="rcoins">+${r.coins}</span></div>
   ${passage}
   <div class="rq${long ? ' left' : ''}">${pic}<div class="rqt">${T ? `<button class="rtag" id="rtag" aria-label="How to answer ${esc(T.n)} questions">${T.i} ${esc(T.n)} <span aria-hidden="true">?</span></button>` : ''}<span>${esc(q.ask)}</span>${word}</div><button class="say" id="rsay" aria-label="Read it to me">${SPK}</button></div>
@@ -1777,7 +1821,7 @@ function rdAfter() {
  if (r.mode === 'place') return rdPlaceStep();
  if (r.mode === 'lesson') return rdLessonAfter();
  if (r.up !== undefined) { const lv = r.up; r.up = undefined; r.level = lv; p.coins += 10; r.coins += 10; save(); drawTop(); sfx.up(); confetti(); celebrate(true);
-  show(`<h2>You moved up!</h2><div class="bigchar"><svg viewBox="0 -20 200 320">${A.starter(p,p.eq) || A.char(look(p), 'happy')}</svg></div><p style="font-size:22px">Reading level ${lv + 1}: <b>${esc(RL[lv].n)}</b></p><p>+10 coins</p><div class="btns"><button class="big go" id="rup">Keep reading</button></div>`);
+  show(`<h2>You moved up!</h2><div class="bigchar">${companion()}</div><p style="font-size:22px">Reading level ${lv + 1}: <b>${esc(RL[lv].n)}</b></p><p>+10 coins</p><div class="btns"><button class="big go" id="rup">Keep reading</button></div>`);
   $('rup').onclick = () => { hide(); rdMore(); }; return; }
  if (r.down !== undefined) { r.level = r.down; r.down = undefined; }
  rdMore();
@@ -1787,7 +1831,7 @@ function rdMore() {
  if (r.daily) return finishPick();
  if (r.n < RD_ROUND) return rdNext();
  const got = r.results.filter(x => x === 2).length;
- show(`<h2>${got >= 6 ? 'Great reading!' : got >= 4 ? 'Nice work!' : 'Good practice!'}</h2><div class="bigchar"><svg viewBox="0 -20 200 320">${A.char(look(P()), 'happy')}</svg></div><p style="font-size:22px">${got} of ${r.results.length} right on the first try</p>${r.proofs ? `<p>\ud83d\udd75\ufe0f You proved ${r.proofs} ${r.proofs === 1 ? 'answer' : 'answers'}!</p>` : ''}<p>+${r.coins} coins</p><div class="btns"><button class="big alt" id="rdone">Done</button><button class="big go" id="ragain">Keep reading</button></div>`);
+ show(`<h2>${got >= 6 ? 'Great reading!' : got >= 4 ? 'Nice work!' : 'Good practice!'}</h2><div class="bigchar">${companion()}</div><p style="font-size:22px">${got} of ${r.results.length} right on the first try</p>${r.proofs ? `<p>\ud83d\udd75\ufe0f You proved ${r.proofs} ${r.proofs === 1 ? 'answer' : 'answers'}!</p>` : ''}<p>+${r.coins} coins</p><div class="btns"><button class="big alt" id="rdone">Done</button><button class="big go" id="ragain">Keep reading</button></div>`);
  $('rdone').onclick = () => { hide(); RD = null; render(); };
  $('ragain').onclick = () => { hide(); rdStart({mode: 'practice'}); };
 }
@@ -1822,7 +1866,7 @@ function rdPlaceEnd(found) {
  if (!rd.start) rd.start = {d: Date.now(), lv};
  save(); drawBadge();
  const coins = r.coins; RD = null; sfx.win(); celebrate(true);
- show(`<h2>All done!</h2><div class="bigchar"><svg viewBox="0 -20 200 320">${A.starter(p,p.eq) || A.char(look(p), 'happy')}</svg></div><p style="font-size:22px">Your reading level: <b>${lv + 1}. ${esc(RL[lv].n)}</b></p><p>+${coins} coins</p><div class="btns"><button class="big go" id="rpgo">Start reading</button></div>`);
+ show(`<h2>All done!</h2><div class="bigchar">${companion()}</div><p style="font-size:22px">Your reading level: <b>${lv + 1}. ${esc(RL[lv].n)}</b></p><p>+${coins} coins</p><div class="btns"><button class="big go" id="rpgo">Start reading</button></div>`);
  $('rpgo').onclick = () => { hide(); rdStart({mode: 'practice'}); };
  render();
 }
@@ -1832,9 +1876,15 @@ function rdPlaceEnd(found) {
    counts) earns the lesson; stars come from first tries. A full miss in the check brings back the
    lesson's example before the next question. Not passing keeps nothing from the kid: "Learn it again". */
 const RD_CHECK = 5;
+const picturePets = {'🐱':'cat','🐶':'dog','🐰':'bunny','🐹':'hamster','🐸':'frog','🐢':'turtle','🐷':'pig','🦊':'fox','🐻':'bear','🐼':'panda','🐨':'koala','🦁':'lion','🐧':'penguin','🦉':'owl','🐵':'monkey','🦆':'duck','🦄':'unicorn'};
+function lessonPicture(e) {
+ if (e === '🐶🐶') return lessonPicture('🐶').repeat(2);
+ const id = picturePets[e];
+ return id ? `<svg class="petPic" viewBox="-52 -110 104 114">${A.pet(id)}</svg>` : e;
+}
 function rdShowHTML(sh) {
  let h = '';
- if (sh.pics) h += `<div class="lpics">${sh.pics.map(([e, w]) => `<span class="lpic"><span class="re" aria-hidden="true">${e}</span><b>${esc(w)}</b></span>`).join('')}</div>`;
+ if (sh.pics) h += `<div class="lpics">${sh.pics.map(([e, w]) => `<span class="lpic"><span class="re" aria-hidden="true">${lessonPicture(e)}</span><b>${esc(w)}</b></span>`).join('')}</div>`;
  if (sh.tiles) h += `<div class="ltiles">${sh.tiles.map(([ls, hi]) => `<span class="ltw">${ls.map((l, i) => `<span class="lt${i === hi ? ' hi' : ''}">${esc(l)}</span>`).join('')}</span>`).join('')}</div>`;
  if (sh.words) h += `<div class="lwords">${sh.words.map((w, i) => `<span class="lw${(sh.hl || []).includes(i) ? ' hi' : ''}">${esc(w)}</span>`).join('')}</div>`;
  if (sh.story) h += `<div class="howex"><p class="passage" style="margin:0">${sh.story.s.map((x, i) => `<span class="ps${i === sh.story.hl ? ' hl' : ''}">${esc(x)}</span>`).join(' ')}</p><p><b>${esc(sh.story.q)}</b></p><p class="howa">\u2705 ${esc(sh.story.a)}</p></div>`;
@@ -1847,7 +1897,7 @@ function renderReadLearn() {
  const dots = L.steps.map((_, i) => `<i class="${i < r.step || i <= r.seen && i !== r.step ? 'ok' : i === r.step ? 'now' : ''}"></i>`).join('') + '<i class="chk" title="Check"></i>';
  $('view').innerHTML = `<div class="rd-run lesson"><div class="row rd-head"><button class="back" id="rdback">Menu</button><b>Lesson: ${esc(RL[r.level].n)}</b><button class="say" id="lsay" style="margin-left:auto" aria-label="Read it to me">${SPK}</button></div>
   <div class="row lprog"><div class="dots" aria-label="Step ${r.step + 1} of ${L.steps.length}, then the check">${dots}</div><span class="mute">Step ${r.step + 1} of ${L.steps.length}</span></div>
-  ${r.step === 0 ? `<div class="lgoal">\ud83c\udfaf ${esc(L.goal)}</div>` : ''}
+  <div class="lessonIntro">${mentor()}<div class="lgoal">${esc(L.goal)}</div></div>
   <div class="lstep">${st.t.map(x => `<p>${esc(x)}</p>`).join('')}</div>${rdShowHTML(st.show)}
   ${last ? `<div class="ltip">\u2b50 Remember: ${esc(L.tip)}</div>` : ''}
   <div class="btns">${r.step ? '<button class="big alt" id="lprev">Back</button>' : ''}<button class="big go" id="lnext">${last ? 'Try one!' : 'Next'}</button></div></div>`;
@@ -1890,10 +1940,10 @@ function rdLessonEnd() {
  const coins = r.coins + bonus; RD = null; RDV = 'lessons'; save(); drawTop();
  const done = Object.keys(rd.les).length, secDone = pass && !prev && (() => { const [a, b] = lv < MBRead.PHON ? [0, MBRead.PHON] : [MBRead.PHON, RL.length]; for (let i = a; i < b; i++) if (!rd.les[i]) return false; return true; })();
  if (pass) { sfx.win(); confetti(); celebrate(true); } else tone(440, .12, 'triangle');
- show(pass ? `<h2>Lesson complete!</h2><div class="bigchar"><svg viewBox="0 -20 200 320">${A.starter(p,p.eq) || A.char(look(p), 'happy')}</svg></div><p class="lbig">${'\u2605'.repeat(stars)}<span>${'\u2605'.repeat(3 - stars)}</span></p><p style="font-size:22px"><b>${esc(name)}</b>: ${right} of ${RD_CHECK} right${first < right ? ` (${first} on the first try)` : ''}</p>${prev && stars <= prev ? `<p class="mute">Your best is still ${prev} ${prev === 1 ? 'star' : 'stars'}.</p>` : ''}<p>+${coins} coins${bonus ? ' (includes +10 for finishing)' : ''}</p>
+ show(pass ? `<h2>Lesson complete!</h2><div class="bigchar">${companion()}</div><p class="lbig">${'\u2605'.repeat(stars)}<span>${'\u2605'.repeat(3 - stars)}</span></p><p style="font-size:22px"><b>${esc(name)}</b>: ${right} of ${RD_CHECK} right${first < right ? ` (${first} on the first try)` : ''}</p>${prev && stars <= prev ? `<p class="mute">Your best is still ${prev} ${prev === 1 ? 'star' : 'stars'}.</p>` : ''}<p>+${coins} coins${bonus ? ' (includes +10 for finishing)' : ''}</p>
    <div class="ldone"><div class="bar"><span style="width:${done / RL.length * 100}%"></span></div><span>${done} of ${RL.length} reading lessons done</span></div>${secDone ? `<p class="lribbon">\ud83c\udf80 You finished every ${lv < MBRead.PHON ? 'Sounds and words' : 'Understanding stories'} lesson!</p>` : ''}
    <div class="btns"><button class="big alt" id="lend">Lessons</button><button class="big go" id="lread">Read now</button></div>`
-  : `<h2>Almost there!</h2><div class="bigchar"><svg viewBox="0 -20 200 320">${A.starter(p,p.eq) || A.char(look(p), 'happy')}</svg></div><p style="font-size:22px">${right} of ${RD_CHECK} right. You need 4 to finish the lesson.</p><p>Let's look at the examples again, then try the check. You've got this!</p><p>+${coins} coins</p>
+  : `<h2>Almost there!</h2><div class="bigchar">${companion()}</div><p style="font-size:22px">${right} of ${RD_CHECK} right. You need 4 to finish the lesson.</p><p>Let's look at the examples again, then try the check. You've got this!</p><p>+${coins} coins</p>
    <div class="btns"><button class="big alt" id="lend">Not now</button><button class="big go" id="lagain">Learn it again</button></div>`);
  $('lend').onclick = () => { hide(); render(); };
  if ($('lread')) $('lread').onclick = () => { hide(); RDV = 'menu'; rdStart({mode: 'practice'}); };
@@ -2040,9 +2090,12 @@ function start() {
 function setFocus() {
  const on = !!P() && ((TAB === 'read' && !!RD) || (TAB === 'math' && MV === 'run' && !!RUN));
  if (document.body.classList.contains('focus') === on) return;
+ $('coach').innerHTML = on ? companion() : '';
  document.body.classList.toggle('focus', on); window.scrollTo(0, 0);
 }
-new MutationObserver(setFocus).observe($('view'), {childList: true});
+$('coach').onclick = () => { kidAct('wave'); petAct(); };
+$('view').addEventListener('click',e => { if (e.target.closest('.mentor')) $('coach').onclick(); });
+new MutationObserver(() => {setFocus(); positionHome();}).observe($('view'), {childList: true});
 window.MBDebug = {get run() { return RUN; }, get read() { return RD; }, get state() { return S; }, get lastAct() { return LAST_ACT; }, celebrate, TROPHIES, UBER, checkTrophies, skillInfo};
 start();
 function refreshPick() {

@@ -51,3 +51,9 @@ Keep previews on a separate address with test players. Each iPad should keep usi
 Version 21 and later check for an updated service worker when the app returns to the foreground, reconnects, or stays open for five minutes. A newer active worker offers an update button at the bottom of the math menu. It never reloads an active round automatically. The first upgrade from version 20 may require fully closing and reopening the app online.
 
 Run `node tests/menu.test.js` with Playwright and Chromium to check the trophy bar, new subjects, daily activities and saved progress. Set `GAME_URL` to a local development server if the browser blocks local files. The test uses an isolated browser context.
+
+## Buddy artwork
+
+The avatar uses separately animated SVG layers and illustrated WebP sprite sheets. The same renderer draws the player in the wardrobe, on the map and in lessons. Keep the saved item keys and the order of the hair, skin and eye options stable. Sprite positions are independent of the shop order.
+
+Run `node tests/wardrobe.test.js` with Playwright and Chromium to load a simulated version 22 save with all 176 original items. This checks the original backup, ownership, equipped items, trophy and lesson records, house taps and both lesson companions. The test accepts the same `GAME_URL` as the menu test.

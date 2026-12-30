@@ -42,7 +42,9 @@ const SAVE = {lv: 2, appv: 10, cur: 'p1', mute: true, bkNag: now, ps: [KID]};
    if (wrong && !(await run()).lock) { ok(await pg.evaluate(() => /of/.test(document.getElementById('hopn').textContent)), 'hop: hop counter after a miss'); await tap('#hundo'); await tap('#mdone'); }
   } else if (r.mech === 'feed') {
    for (let i = 0; i < q.y; i++) await tap('.feed .apl:not(.gone)');
-   await tap('.feed .apl:not(.gone)'); ok(/full/.test(await pg.textContent('#bcnt')), 'feed: can\'t overfeed');
+   await tap('.feed .apl:not(.gone)');
+   // A delayed tap may count a leftover apple. It must never feed an extra bird.
+   ok(await pg.locator('.feed .apl.gone').count() === q.y && await pg.locator('.bird.fed').count() === q.y, "feed: can't overfeed");
    await W(800); ok(await pg.isVisible('#ch'), 'feed: "how many are left" appears');
    if (wrong) { await tap(`#ch button:not([data-v="${q.a}"])`); await W(200); ok(await pg.evaluate(() => document.querySelectorAll('.feed .apl.counted').length > 0 || !document.querySelector('.feed .apl:not(.gone)')), 'feed: leftover apples numbered after a miss'); }
    await tap(`#ch button[data-v="${q.a}"]`);
