@@ -41,7 +41,7 @@ function fix(p) { const d = newP(p.name || 'Buddy', p.g || 'boy'); for (const k 
    - A copy is also made once a week. The last 4 copies are kept and can be restored from Grown-ups.
    - Save data that can't be read is copied aside, never thrown away.
    - save() refuses to write fewer players than were there, unless a grown-up deleted one or restored a backup. */
-const APPV = 21;
+const APPV = 22;
 const SNAPS = KEY + '.snaps';
 function snaps() { try { const l = JSON.parse(localStorage.getItem(SNAPS) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
 function snapshot(raw, why, v) {
@@ -264,6 +264,10 @@ function suggestion(p) {
  return null;
 }
 const P = () => S.ps.find(x => x.id === S.cur);
+function playerFace(p) {
+ if (A.starter(p,p.eq)) return `<span aria-hidden="true" class="playerFace ${p.g === 'girl' ? 'girl' : ''}"></span>`;
+ return `<svg class="head" viewBox="30 30 140 140">${A.char(Object.assign(look(p), {eq: Object.assign({}, p.eq, {back: null, hand: null})}))}</svg>`;
+}
 const look = p => ({name: p.name, g: p.g, skin: p.skin, hair: p.hair, hc: p.hc, eye: p.eye, eq: p.eq});
 function dayInfo(p) { const t = today(); if (p.day.d !== t) p.day = {d: t, n: 0, open: false}; return p.day; }
 const GOAL = 20;
@@ -372,11 +376,11 @@ function applyItem(st, it) {
  return {eq, deco};
 }
 function shown() { const p = P(); let st = {eq: Object.assign({}, p.eq), deco: p.deco.slice()}; if (PREV) st = applyItem(st, PREV); return st; }
-function drawScene() { const p = P(); if (!p) return; const st = shown(); $('scene').innerHTML = A.scene(look(p), st.eq, st.deco); }
+function drawScene() { const p = P(); if (!p) return; const st = shown(); $('scene').classList.toggle('meadow', (!st.eq.bg || st.eq.bg === 'meadow') && !st.eq.house); $('scene').innerHTML = A.scene(look(p), st.eq, st.deco); }
 function drawTop() {
  const p = P(); if (!p) return;
  $('coins').innerHTML = COIN + `<span>${p.coins}</span>`;
- $('who').innerHTML = `<svg class="head" viewBox="30 30 140 140">${A.char(Object.assign(look(p), {eq: Object.assign({}, p.eq, {back: null, hand: null})}))}</svg>${esc(p.name)}`;
+ $('who').innerHTML = `${playerFace(p)}${esc(p.name)}`;
  $('snd').innerHTML = (S.mute ? MUTE : SPK) + `<span class="sl">${S.mute ? 'Sound off' : 'Sound on'}</span>`; $('snd').setAttribute('aria-label', S.mute ? 'Sound off' : 'Sound on'); drawTabs(); drawBuddy();
  const d = dayInfo(p);
  $('chestb').innerHTML = d.n >= GOAL && !d.open && !(RUN && RUN.mode === 'trial') ? '<button class="pill chest" id="chestgo">Open your chest!</button>' : '';
@@ -540,9 +544,9 @@ function renderMath() {
  $('view').innerHTML = `${f.length ? `<button class="newprize" data-findnew><span class="gi">\ud83c\udf81</span><span><b>You got ${f.length === 1 ? 'a new prize' : f.length + ' new prizes'}!</b><span>Tap to find ${f.length === 1 ? 'it' : 'them'}</span></span></button>` : ''}
  <div class="next quest"><div class="row"><span class="tag">Level ${p.level + 1}</span><b>${esc(M.L[p.level].n)}</b><button class="say" id="saynext" aria-label="Read it to me">${SPK}</button></div>
  <h2 id="quest-title">${esc(nx.title)}</h2>
- <p>${esc(nx.why)}</p>
+ <p>${nx.sg?.kind === 'place' && !p.placed ? 'Try a few questions to get started.' : esc(nx.why)}</p>
  <button class="go-next" data-next aria-describedby="quest-title">Let’s play!</button>
- ${top ? '' : `<div class="path"><span>Level ${p.level + 1}</span>${starsHTML(nx.got, 5)}<span>Level ${p.level + 2}</span></div>`}</div>
+ ${top ? '' : `<div class="path">${starsHTML(nx.got, 5)}<span>To Level ${p.level + 2}</span><button class="treasureLink" aria-label="Today's treasure chest, ${Math.min(d.n, GOAL)} of ${GOAL} questions"></button></div>`}</div>
  ${prizeTrail(p)}
  ${dailyPick(p)}
  <div class="lbl">More ways to play</div>
@@ -553,11 +557,12 @@ function renderMath() {
   <button class="mode m-pra" data-mv="practice">${ICONS.pra}<b>Practice</b><span>Gets harder as you get better</span></button>
  </div>
  <button class="skillsb" data-mv="skills"><b>My skills</b><span>${(() => { const L = skillList(p), st = L.filter(s => s.st === 'star').length; return `${st} of ${L.length} super stars`; })()}</span></button>
- <div class="daily dup"><div class="row"><b>Today's treasure chest</b><span class="mute" style="margin-left:auto">${Math.min(d.n, GOAL)} of ${GOAL} questions</span></div><div class="bar"><span style="width:${Math.min(100, d.n / GOAL * 100)}%"></span></div>${d.open ? '<span class="mute">Opened today. Come back tomorrow for a new one!</span>' : ''}</div>`;
+ <div class="daily dup" id="treasure"><div class="row"><b>Today's treasure chest</b><span class="mute" style="margin-left:auto">${Math.min(d.n, GOAL)} of ${GOAL} questions</span></div><div class="bar"><span style="width:${Math.min(100, d.n / GOAL * 100)}%"></span></div>${d.open ? '<span class="mute">Opened today. Come back tomorrow for a new one!</span>' : ''}</div>`;
  setTimeout(maybeTrophy, 400);
 }
 $('view').addEventListener('click', e => {
  const b = e.target.closest('button'); if (!b) return;
+ if (b.classList.contains('treasureLink')) return $('chestgo') ? openChest() : $('treasure').scrollIntoView({block:'center'});
  if (b.dataset.pick === 'math') return startRun({mode:'practice', daily:true});
  if (b.dataset.pick === 'read') return rdStart({mode:'practice', daily:true});
  if (b.dataset.pick === 'lesson') return startRun({mode:'lesson', level:P().level});
@@ -1254,7 +1259,7 @@ function adapt(p) {
 }
 function levelUp() {
  const p = P(); sfx.up(); confetti(); celebrate(true);
- show(`<h2>Level up!</h2><div class="bigchar"><svg viewBox="0 -20 200 320">${A.char(look(p), 'happy')}</svg></div><p style="font-size:22px">Now playing <b>${esc(M.L[p.level].n)}</b>.<br>Bonus: +10 coins!</p><div class="btns"><button class="big go" id="okb">Keep going</button></div>`);
+ show(`<h2>Level up!</h2><div class="bigchar"><svg viewBox="0 -20 200 320">${A.starter(p,p.eq) || A.char(look(p), 'happy')}</svg></div><p style="font-size:22px">Now playing <b>${esc(M.L[p.level].n)}</b>.<br>Bonus: +10 coins!</p><div class="btns"><button class="big go" id="okb">Keep going</button></div>`);
  $('okb').onclick = () => { hide(); nextQ(); };
 }
 function finishLesson() {
@@ -1284,7 +1289,7 @@ function finishLesson() {
    that wasn't passed. One try per question and no hints: it's a check, not a lesson. */
 function placeIntro() {
  const p = P(), monthly = !!p.placed, from = checkStart(p);
- show(`<h2>${monthly ? 'Monthly level check!' : "Let's find your level!"}</h2><div class="bigchar"><svg viewBox="0 -20 200 320">${A.char(look(p), 'happy')}</svg></div><p style="font-size:20px">${monthly ? `It's been a month. Let's see how much you've grown! We'll start with <b>${esc(M.L[from].n)}</b> and go up.` : "I'll start with easy questions, then they get harder. Just do your best. It's fine to not know some!"}</p><div class="btns"><button class="big alt" id="pskip">${monthly ? 'Not now' : 'Start from the beginning'}</button><button class="big go" id="pgo">Let's go!</button></div>`);
+ show(`<h2>${monthly ? 'Monthly level check!' : "Let's find your level!"}</h2><div class="bigchar"><svg viewBox="0 -20 200 320">${A.starter(p,p.eq) || A.char(look(p), 'happy')}</svg></div><p style="font-size:20px">${monthly ? `It's been a month. Let's see how much you've grown! We'll start with <b>${esc(M.L[from].n)}</b> and go up.` : "I'll start with easy questions, then they get harder. Just do your best. It's fine to not know some!"}</p><div class="btns"><button class="big alt" id="pskip">${monthly ? 'Not now' : 'Start from the beginning'}</button><button class="big go" id="pgo">Let's go!</button></div>`);
  $('pgo').onclick = () => monthly ? (hide(), startRun({mode: 'place', level: from, from, monthly, was: p.level})) : pickGrade();
  $('pskip').onclick = () => { if (monthly) p.snooze = Date.now() + 3 * 864e5; else p.placed = Date.now(); save(); hide(); render(); };
 }
@@ -1332,7 +1337,7 @@ function finishPlace(top) {
  for (let i = 0; i < known; i++) syncSkill(p, i);
  if (!r.monthly) note(p, 'place', start, known ? `Level check: ${p.name} already knows ${known} skill${known === 1 ? '' : 's'} (up to ${M.L[known - 1].n}). Practice starts at ${M.L[start].n}.` : `Level check: ${p.name} starts at the very beginning, ${M.L[0].n}.`);
  save(); drawTop(); sfx.win(); confetti(); celebrate(true);
- show(`<h2>Level check done!</h2><div class="bigchar"><svg viewBox="0 -20 200 320">${A.char(look(p), 'happy')}</svg></div><p style="font-size:20px">${r.monthly ? (found > r.was ? `You've grown! You moved up <b>${found - r.was} skill${found - r.was === 1 ? '' : 's'}</b>!` : found < r.was ? "Good work! We'll practise a few older ones too." : 'Great job! You remembered everything.') : known ? `You already know <b>${known} skill${known === 1 ? '' : 's'}</b>!` : "We'll start with the basics. You'll be climbing fast!"}</p><p style="font-size:20px">Your level: <b>${esc(M.L[start].n)}</b></p><div class="btns"><button class="big alt" id="m1">Menu</button><button class="big go" id="m6">Start practice</button></div>`);
+ show(`<h2>Level check done!</h2><div class="bigchar"><svg viewBox="0 -20 200 320">${A.starter(p,p.eq) || A.char(look(p), 'happy')}</svg></div><p style="font-size:20px">${r.monthly ? (found > r.was ? `You've grown! You moved up <b>${found - r.was} skill${found - r.was === 1 ? '' : 's'}</b>!` : found < r.was ? "Good work! We'll practise a few older ones too." : 'Great job! You remembered everything.') : known ? `You already know <b>${known} skill${known === 1 ? '' : 's'}</b>!` : "We'll start with the basics. You'll be climbing fast!"}</p><p style="font-size:20px">Your level: <b>${esc(M.L[start].n)}</b></p><div class="btns"><button class="big alt" id="m1">Menu</button><button class="big go" id="m6">Start practice</button></div>`);
  $('m1').onclick = () => { hide(); stopRun(); MV = 'menu'; render(); };
  $('m6').onclick = () => { hide(); startRun({mode: 'practice'}); };
 }
@@ -1531,20 +1536,19 @@ function hide() {
  setTimeout(() => { const p = P(), r = RUN; if (!p || !$('ov').hidden || (r && !r.lock && (r.mode === 'trial' || r.mode === 'place'))) return; if (checkTrophies(p) || p.troQ.length) showTrophy(); }, 60);
 }
 function players() {
- show(`<h2>Who's playing?</h2><div class="players">${S.ps.map(p => `<button data-p="${p.id}"><svg viewBox="30 20 140 150">${A.char(Object.assign(look(p), {eq: Object.assign({}, p.eq, {back: null, hand: null})}))}</svg>${esc(p.name)}<span class="mute">Level ${p.level + 1}</span></button>`).join('')}${S.ps.length < 6 ? `<button data-p="new"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="var(--line)"/><path d="M50 30 V70 M30 50 H70" stroke="var(--ink)" stroke-width="8" stroke-linecap="round"/></svg>New player</button>` : ''}</div>${P() ? '<button class="big alt" id="pbk">Back</button>' : ''}`);
+ show(`<h2>Who's playing?</h2><div class="players">${S.ps.map(p => `<button data-p="${p.id}">${playerFace(p)}${esc(p.name)}<span class="mute">Level ${p.level + 1}</span></button>`).join('')}${S.ps.length < 6 ? `<button data-p="new"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="var(--line)"/><path d="M50 30 V70 M30 50 H70" stroke="var(--ink)" stroke-width="8" stroke-linecap="round"/></svg>New player</button>` : ''}</div>${P() ? '<button class="big alt" id="pbk">Back</button>' : ''}`);
  $('box').onclick = e => { if (e.target.id === 'pbk') { hide(); return; } const b = e.target.closest('[data-p]'); if (!b) return; if (b.dataset.p === 'new') return creator(); if (b.dataset.p === S.cur) { hide(); return; } stopRun(); S.cur = b.dataset.p; save(); start(); };
 }
 function creator() {
  const o = {g: null, skin: 1, hair: 0, hc: 1, eye: 0, name: ''};
  const pv = () => { const t = newP('x', o.g || 'boy'); return Object.assign({}, o, {eq: t.eq}); };
  const step1 = () => {
-  const b = newP('x', 'boy'), g = newP('x', 'girl');
-  show(`<h2>Make your buddy!</h2><p style="font-size:20px">Is your buddy a boy or a girl?</p><div class="gb"><button data-g="boy"><svg viewBox="0 -10 200 310">${A.char({g: 'boy', skin: 1, hair: 0, hc: 1, eye: 0, eq: b.eq})}</svg>Boy</button><button data-g="girl"><svg viewBox="0 -10 200 310">${A.char({g: 'girl', skin: 1, hair: 9, hc: 1, eye: 0, eq: g.eq})}</svg>Girl</button></div>${P() || S.ps.length ? '<button class="big alt" id="bk">Back</button>' : ''}`);
+  show(`<h2>Make your buddy!</h2><p>Choose a buddy to get started.</p><div class="gb"><button data-g="boy"><span class="portrait boy"></span>Boy</button><button data-g="girl"><span class="portrait girl"></span>Girl</button></div>${P() || S.ps.length ? '<button class="big alt" id="bk">Back</button>' : ''}`);
   $('box').onclick = e => { const t = e.target.closest('[data-g]'); if (t) { o.g = t.dataset.g; o.hair = o.g === 'girl' ? 9 : 0; step2(); } if (e.target.id === 'bk') players(); };
  };
  const step2 = () => {
   const draw = () => {
-   $('pv').innerHTML = `<svg viewBox="-10 -20 220 320">${A.char(pv(), 'happy')}</svg>`;
+   $('pv').innerHTML = `<svg viewBox="-10 -20 220 320">${A.starter(o,pv().eq) || A.char(pv(), 'happy')}</svg>`;
    $('opts').innerHTML = lookEditor(pv(), true);
   };
   show(`<h2>Make your buddy!</h2><div class="builder"><div class="pv" id="pv"></div><div class="opts"><div class="lbl">Your name</div><input type="text" id="nm" maxlength="14" autocomplete="off" placeholder="Type your name" value="${esc(o.name)}"><div id="opts"></div></div></div><div class="btns mkbar"><button class="big alt" id="bk2">Back</button><button class="big go" id="mk">Let's play!</button></div>`, true);
@@ -1773,7 +1777,7 @@ function rdAfter() {
  if (r.mode === 'place') return rdPlaceStep();
  if (r.mode === 'lesson') return rdLessonAfter();
  if (r.up !== undefined) { const lv = r.up; r.up = undefined; r.level = lv; p.coins += 10; r.coins += 10; save(); drawTop(); sfx.up(); confetti(); celebrate(true);
-  show(`<h2>You moved up!</h2><div class="bigchar"><svg viewBox="0 -20 200 320">${A.char(look(p), 'happy')}</svg></div><p style="font-size:22px">Reading level ${lv + 1}: <b>${esc(RL[lv].n)}</b></p><p>+10 coins</p><div class="btns"><button class="big go" id="rup">Keep reading</button></div>`);
+  show(`<h2>You moved up!</h2><div class="bigchar"><svg viewBox="0 -20 200 320">${A.starter(p,p.eq) || A.char(look(p), 'happy')}</svg></div><p style="font-size:22px">Reading level ${lv + 1}: <b>${esc(RL[lv].n)}</b></p><p>+10 coins</p><div class="btns"><button class="big go" id="rup">Keep reading</button></div>`);
   $('rup').onclick = () => { hide(); rdMore(); }; return; }
  if (r.down !== undefined) { r.level = r.down; r.down = undefined; }
  rdMore();
@@ -1818,7 +1822,7 @@ function rdPlaceEnd(found) {
  if (!rd.start) rd.start = {d: Date.now(), lv};
  save(); drawBadge();
  const coins = r.coins; RD = null; sfx.win(); celebrate(true);
- show(`<h2>All done!</h2><div class="bigchar"><svg viewBox="0 -20 200 320">${A.char(look(p), 'happy')}</svg></div><p style="font-size:22px">Your reading level: <b>${lv + 1}. ${esc(RL[lv].n)}</b></p><p>+${coins} coins</p><div class="btns"><button class="big go" id="rpgo">Start reading</button></div>`);
+ show(`<h2>All done!</h2><div class="bigchar"><svg viewBox="0 -20 200 320">${A.starter(p,p.eq) || A.char(look(p), 'happy')}</svg></div><p style="font-size:22px">Your reading level: <b>${lv + 1}. ${esc(RL[lv].n)}</b></p><p>+${coins} coins</p><div class="btns"><button class="big go" id="rpgo">Start reading</button></div>`);
  $('rpgo').onclick = () => { hide(); rdStart({mode: 'practice'}); };
  render();
 }
@@ -1886,10 +1890,10 @@ function rdLessonEnd() {
  const coins = r.coins + bonus; RD = null; RDV = 'lessons'; save(); drawTop();
  const done = Object.keys(rd.les).length, secDone = pass && !prev && (() => { const [a, b] = lv < MBRead.PHON ? [0, MBRead.PHON] : [MBRead.PHON, RL.length]; for (let i = a; i < b; i++) if (!rd.les[i]) return false; return true; })();
  if (pass) { sfx.win(); confetti(); celebrate(true); } else tone(440, .12, 'triangle');
- show(pass ? `<h2>Lesson complete!</h2><div class="bigchar"><svg viewBox="0 -20 200 320">${A.char(look(p), 'happy')}</svg></div><p class="lbig">${'\u2605'.repeat(stars)}<span>${'\u2605'.repeat(3 - stars)}</span></p><p style="font-size:22px"><b>${esc(name)}</b>: ${right} of ${RD_CHECK} right${first < right ? ` (${first} on the first try)` : ''}</p>${prev && stars <= prev ? `<p class="mute">Your best is still ${prev} ${prev === 1 ? 'star' : 'stars'}.</p>` : ''}<p>+${coins} coins${bonus ? ' (includes +10 for finishing)' : ''}</p>
+ show(pass ? `<h2>Lesson complete!</h2><div class="bigchar"><svg viewBox="0 -20 200 320">${A.starter(p,p.eq) || A.char(look(p), 'happy')}</svg></div><p class="lbig">${'\u2605'.repeat(stars)}<span>${'\u2605'.repeat(3 - stars)}</span></p><p style="font-size:22px"><b>${esc(name)}</b>: ${right} of ${RD_CHECK} right${first < right ? ` (${first} on the first try)` : ''}</p>${prev && stars <= prev ? `<p class="mute">Your best is still ${prev} ${prev === 1 ? 'star' : 'stars'}.</p>` : ''}<p>+${coins} coins${bonus ? ' (includes +10 for finishing)' : ''}</p>
    <div class="ldone"><div class="bar"><span style="width:${done / RL.length * 100}%"></span></div><span>${done} of ${RL.length} reading lessons done</span></div>${secDone ? `<p class="lribbon">\ud83c\udf80 You finished every ${lv < MBRead.PHON ? 'Sounds and words' : 'Understanding stories'} lesson!</p>` : ''}
    <div class="btns"><button class="big alt" id="lend">Lessons</button><button class="big go" id="lread">Read now</button></div>`
-  : `<h2>Almost there!</h2><div class="bigchar"><svg viewBox="0 -20 200 320">${A.char(look(p), 'happy')}</svg></div><p style="font-size:22px">${right} of ${RD_CHECK} right. You need 4 to finish the lesson.</p><p>Let's look at the examples again, then try the check. You've got this!</p><p>+${coins} coins</p>
+  : `<h2>Almost there!</h2><div class="bigchar"><svg viewBox="0 -20 200 320">${A.starter(p,p.eq) || A.char(look(p), 'happy')}</svg></div><p style="font-size:22px">${right} of ${RD_CHECK} right. You need 4 to finish the lesson.</p><p>Let's look at the examples again, then try the check. You've got this!</p><p>+${coins} coins</p>
    <div class="btns"><button class="big alt" id="lend">Not now</button><button class="big go" id="lagain">Learn it again</button></div>`);
  $('lend').onclick = () => { hide(); render(); };
  if ($('lread')) $('lread').onclick = () => { hide(); RDV = 'menu'; rdStart({mode: 'practice'}); };

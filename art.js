@@ -458,7 +458,7 @@ function char(o, mood = 'smile') {
  const girl = o.g === 'girl';
  const eye = x => `<ellipse cx="${x}" cy="108" rx="8" ry="10" fill="${EY}"/><ellipse cx="${x}" cy="110" rx="5" ry="6.5" fill="#16161f"/><circle cx="${x - 2.5}" cy="104.5" r="3" fill="#fff"/><circle cx="${x + 3}" cy="112.5" r="1.5" fill="#fff"/>` + (girl ? `<path d="M${x + (x < 100 ? -6 : 6)} 100 l${x < 100 ? -5 : 5} -4 M${x + (x < 100 ? -8 : 8)} 104 l${x < 100 ? -6 : 6} -1" stroke="#16161f" stroke-width="2.5" stroke-linecap="round"/>` : '');
  const happyEye = x => `<path d="M${x - 8} 111 Q${x} 99 ${x + 8} 111" stroke="#16161f" stroke-width="4" fill="none" stroke-linecap="round"/>`;
- return `<g class="ch" data-m="${mood}"><defs>
+ const figure = `<g class="ch" data-m="${mood}"><defs>
  <clipPath id="${u}t"><path d="${top && top.cut === 'tank' ? TANK : TORSO}"/></clipPath>
  <clipPath id="${u}s"><path d="${dress ? SKIRT[dress.cut] || SKIRT.aline : ''}"/></clipPath>
  <clipPath id="${u}b"><path d="${dress && dress.sl === 'none' ? BODICE_T : BODICE}"/></clipPath>
@@ -494,6 +494,15 @@ function char(o, mood = 'smile') {
   ${face ? faceAcc(face) : ''}
   ${hat ? headAcc(hat) : ''}
  </g></g></g></g>`;
+ // Shade the selected colours without replacing a child's hair, clothes or accessories.
+ const colours = [...new Set([S,HC,slc,bot?.c,EY].filter(c => /^#[0-9a-f]{6}$/i.test(c)))];
+ const paint = colours.map((c,i) => `<radialGradient id="${u}paint${i}" cx=".39" cy=".29" r=".76">
+  <stop stop-color="${lt(c,.19)}"/><stop offset=".58" stop-color="${c}"/><stop offset="1" stop-color="${dk(c,.28)}"/>
+ </radialGradient>`).join('');
+ return figure.replace(/fill="(#[0-9a-f]{6})"/gi,(attr,c) => {
+  const i = colours.indexOf(c);
+  return i < 0 ? attr : `fill="url(#${u}paint${i})"`;
+ }).replace('<defs>','<defs>'+paint);
 }
 
 /* ---------- pets (ground at y=0, centered x=0) ---------- */
@@ -541,21 +550,8 @@ const sky = (u, a, b) => `<defs><linearGradient id="${u}g" x1="0" y1="0" x2="0" 
 const cloud = (x, y, s = 1, c = '#fff') => `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="0" rx="34" ry="13" fill="${c}"/><ellipse cx="-12" cy="-9" rx="16" ry="12" fill="${c}"/><ellipse cx="10" cy="-12" rx="19" ry="15" fill="${c}"/></g>`;
 const sun = (x, y, c = '#ffd84a') => `<circle cx="${x}" cy="${y}" r="46" fill="#fff6c2" opacity=".45"/><circle cx="${x}" cy="${y}" r="30" fill="${c}"/>`;
 const pine = (x, y, s, c = '#2f7a5a') => `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-4" y="-10" width="8" height="12" fill="#6b4a2a"/><path d="M-22 -8 L0 -40 L22 -8Z M-18 -26 L0 -56 L18 -26Z M-13 -42 L0 -68 L13 -42Z" fill="${c}"/></g>`;
-// Scenery stays behind every earned house, pet and decoration.
-function wildflowers() {
- return [16,48,82,220,305,390,440,468].map((x,i) =>
-  `<g transform="translate(${x} ${248+i*19%40}) scale(${.6+i%3*.15})">
-   <path d="M0 10 Q-12 10 -13 2 Q-3 1 0 10 Q2 3 10 4 Q10 12 0 12" fill="#399446"/>
-   <path d="M0 12V0" stroke="#399446" stroke-width="3"/>
-   <path d="M0 0h.1M-5 0h.1M5 0h.1M0 -5h.1M0 5h.1" stroke="${i%2?'#fffdf4':'#ff8da4'}" stroke-width="9" stroke-linecap="round"/>
-   <circle r="4" fill="#ffbf29"/></g>`).join('');
-}
 const PLACE = {
- meadow: u => sky(u, '#52c8ff', '#e7fbff') + sun(412, 56) + `<g class="drift">${cloud(90, 60)}${cloud(250, 40, .8)}${cloud(330, 84, .6)}</g><path d="M0 202 Q90 150 190 192 Q290 140 380 184 Q430 162 480 176 V300 H0Z" fill="#bfe8a0"/><path d="M0 226 Q120 196 240 222 Q360 198 480 218 V300 H0Z" fill="#94d66e"/><path d="M0 226 Q125 250 270 224 T480 231 V300 H0Z" fill="#74cb54"/>
- <path d="M366 193 Q290 209 365 226 T312 300 H402 Q459 247 378 223 T371 193" fill="#ffe3a3"/>
- <g fill="#469e58"><circle cx="3" cy="213" r="42"/><circle cx="43" cy="218" r="25"/><circle cx="469" cy="208" r="35"/><circle cx="435" cy="220" r="19"/></g>
- <path fill="#67bd50" d="M0 214 Q42 211 95 248 L0 266 M480 221 Q443 218 410 250 L480 261"/>
- ${wildflowers()}` + [30, 120, 210, 330, 420, 460, 180, 260].map((x, i) => `<path d="M${x} ${256 + (i % 3) * 14} l3 -8 l3 8 l3 -6" stroke="#4fa838" stroke-width="2" fill="none"/>`).join(''),
+ meadow: () => '<image href="images/meadow.webp" width="480" height="300" preserveAspectRatio="xMinYMid slice"/>',
  beach: u => sky(u, '#5fc6f5', '#c9f0ff') + sun(410, 54) + `<g class="drift">${cloud(120, 56, .9)}${cloud(300, 40, .7)}</g><rect y="168" width="480" height="70" fill="#1ea6e8"/><rect y="168" width="480" height="18" fill="#5fd0f0"/><g class="wave"><path d="M0 192 q20 -6 40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0" stroke="#bdeaff" stroke-width="3" fill="none"/><path d="M-20 212 q20 -6 40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0" stroke="#bdeaff" stroke-width="2.5" fill="none" opacity=".7"/></g><path d="M0 232 Q240 218 480 232 V300 H0Z" fill="#f3d48b"/><path d="M0 236 Q240 224 480 236 L480 242 Q240 230 0 242Z" fill="#e2bd6d"/><path d="M60 280 l6 -6 l6 6Z" fill="#ff9fb0"/><circle cx="420" cy="284" r="4" fill="#fff"/><path d="M200 290 q6 -8 12 0" stroke="#e08a4a" stroke-width="3" fill="none"/>`,
  autumn: u => sky(u, '#ffc993', '#fff0dc') + sun(400, 70, '#ff9f43') + `<path d="M0 206 Q100 160 220 200 Q330 166 480 196 V300 H0Z" fill="#f3c08a"/>` + [[150, 196, '#e8613c'], [210, 200, '#ffb43c'], [440, 198, '#d9452a']].map(([x, y, c]) => `<rect x="${x - 4}" y="${y - 10}" width="8" height="30" fill="#7a4a2a"/><circle cx="${x}" cy="${y - 20}" r="22" fill="${c}"/>`).join('') + `<rect y="232" width="480" height="68" fill="#b8a24a"/><path d="M0 232 H480" stroke="#cdb85c" stroke-width="3"/>` + [[40, 262, '#e8613c'], [140, 280, '#ffb43c'], [250, 268, '#d9452a'], [330, 288, '#ffb43c'], [460, 270, '#e8613c']].map(([x, y, c]) => `<ellipse cx="${x}" cy="${y}" rx="6" ry="3" fill="${c}" transform="rotate(30 ${x} ${y})"/>`).join('') + `<g class="leaf"><ellipse cx="120" cy="80" rx="5" ry="3" fill="#e8613c"/><ellipse cx="260" cy="120" rx="5" ry="3" fill="#ffb43c"/><ellipse cx="360" cy="60" rx="5" ry="3" fill="#d9452a"/></g>`,
  snow: u => sky(u, '#a3d4ff', '#eef8ff') + `<path d="M-20 222 L90 104 L200 222Z" fill="#d3e4f4"/><path d="M68 128 L90 104 L112 128 L101 124 L90 136 L79 124Z" fill="#fff"/><path d="M160 222 L300 84 L440 222Z" fill="#bcd3ea"/><path d="M274 110 L300 84 L326 110 L313 106 L300 120 L287 106Z" fill="#fff"/>` + pine(30, 236, 1) + pine(200, 236, .8) + pine(250, 236, 1.1, '#2a6b4f') + `<rect y="232" width="480" height="68" fill="#f7fbff"/><path d="M0 232 Q240 222 480 232" stroke="#dbe9f6" stroke-width="4" fill="none"/><g class="flurry">${[[30, 30], [120, 60], [210, 24], [300, 70], [370, 34], [60, 150], [350, 140], [440, 100], [160, 120], [260, 170]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3" fill="#fff"/>`).join('')}</g>`,
@@ -607,17 +603,25 @@ function icon(it, look) {
 function hairIcon(look, idx) { return `<svg viewBox="24 0 152 176">${char(Object.assign({}, look, {hair: idx, eq: Object.assign({}, look.eq, {head: null, face: null})}))}</svg>`; }
 
 /* Full scene. p = player, eq = what to show */
+// Starter art lives inside the same animated group as the dress-up figure.
+function starter(p, e) {
+ const girl = p.g === 'girl';
+ if (p.skin !== 1 || p.eye !== 0 || p.hc !== 1 || p.hair !== (girl ? 9 : 0) ||
+     e.head || e.hand || e.back || e.neck || e.face || e.shoes !== 's-white' ||
+     (girl ? e.dress !== 'd-sun' : e.dress || e.top !== 't-blue' || e.bottom !== 'b-jeans')) return '';
+ return `<svg class="wave" x="-9" y="8" width="218" height="290" viewBox="${girl ? 768 : 0} 0 768 1024" overflow="hidden"><image href="images/buddies.webp" width="1536" height="1024"/></svg>`;
+}
 function scene(p, eq, decoList) {
  const u = 's' + (++UID), dl = decoList || [];
  const D = l => dl.filter(d => DECO[d] && DECO[d].l === l).map(d => `<g class="deco" data-tap="deco" data-d="${d}">${DECO[d].d()}</g>`).join('');
- return `<svg viewBox="0 0 480 300" role="img" aria-label="${(p.name || '').replace(/[&<>"']/g, '')}'s world">${(PLACE[eq.bg] || PLACE.meadow)(u)}${D('b')}
+ return `<svg viewBox="0 0 480 300" role="img" aria-label="${(p.name || '').replace(/[&<>"']/g, '')}'s world"><g class="landscape">${(PLACE[eq.bg] || PLACE.meadow)(u)}</g>${D('b')}
  <g data-tap="house" id="house">${eq.house && HOME[eq.house] ? HOME[eq.house]() : ''}</g>${D('m')}
- <g data-tap="kid" id="kid" transform="translate(96 98) scale(.62)">${char(Object.assign({}, p, {eq}))}</g>
+ <g data-tap="kid" id="kid" transform="translate(96 98) scale(.62)">${char(Object.assign({}, p, {eq})).replace('<g class="idle">', starter(p,eq)+'<g class="idle">')}</g>
  ${eq.pet ? `<g data-tap="pet" id="pet" transform="translate(262 284) scale(.92)"><g class="pact">${pet(eq.pet)}</g></g>` : ''}
  ${D('f')}<g id="fx"></g>
  <g id="bub" opacity="0" style="pointer-events:none"><rect id="bubr" x="0" y="0" width="120" height="38" rx="16" fill="#fff" stroke="#1b2440" stroke-width="2"/><path id="bubp" d="M18 36 L10 52 L32 37Z" fill="#fff" stroke="#1b2440" stroke-width="2"/><rect id="bubc" x="12" y="32" width="24" height="6" fill="#fff"/><text id="bubt" x="60" y="26" text-anchor="middle" font-family="Baloo 2,Arial,sans-serif" font-weight="800" font-size="18" fill="#1b2440"></text></g>
  </svg>`;
 }
 
-G.MBArt = {SKIN, HAIRC, HAIRN, EYES, HAIR, I, IT, get, char, pet, scene, icon, hairIcon, star, heart, PLACE, HOME, DECO, dk, lt};
+G.MBArt = {starter, SKIN, HAIRC, HAIRN, EYES, HAIR, I, IT, get, char, pet, scene, icon, hairIcon, star, heart, PLACE, HOME, DECO, dk, lt};
 })(typeof window !== 'undefined' ? window : globalThis);
