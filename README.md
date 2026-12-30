@@ -57,3 +57,11 @@ Run `node tests/menu.test.js` with Playwright and Chromium to check the trophy b
 The avatar uses separately animated SVG layers and illustrated WebP sprite sheets. The same renderer draws the player in the wardrobe, on the map and in lessons. Keep the saved item keys and the order of the hair, skin and eye options stable. Sprite positions are independent of the shop order.
 
 Run `node tests/wardrobe.test.js` with Playwright and Chromium to load a simulated version 22 save with all 176 original items. This checks the original backup, ownership, equipped items, trophy and lesson records, house taps and both lesson companions. The test accepts the same `GAME_URL` as the menu test.
+
+## Scenery and speech
+
+Each background uses its existing shop ID as the filename under `images/`. Adventure uses a separate overhead painting for each map and the corresponding landscape during a stage. The route, stars and stage controls are drawn separately so they can adapt to the screen width. Include new artwork in the offline cache in `sw.js`.
+
+Try **Closet → My look → Hear my voice**. The character creator also offers this preview. The game selects an English voice from the browser and adjusts its pitch and pacing. The exact voice depends on the device. Test on the target iPad before release.
+
+With the local server running, use `GAME_URL=http://127.0.0.1:3000/ node tests/worlds.test.js` to check the nine backgrounds, four maps, stage buttons and voice selection. The test uses simulated speech voices and an isolated player.

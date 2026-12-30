@@ -28,13 +28,13 @@ body:has(.quest) .app{max-width:1600px;padding:0 0 28px;gap:0}
 .main:has(.quest) .tabs button{font-size:clamp(15px,1.65vw,24px);min-height:46px;flex-direction:row}
 .main:has(.quest) .side{grid-column:1/-1;grid-row:2;width:100%;height:100%;min-height:clamp(390px,40vw,610px);position:relative;background:#98ddff var(--field) center/100% 100% no-repeat;overflow:hidden;box-shadow:inset 0 6px 12px #003a5525}
 .main:has(.quest) .stage{position:absolute!important;left:2%;width:31%;top:50%;transform:translateY(-50%);border:0}
-.main:has(.quest) .stage.meadow{width:100%;height:100%;top:0;left:0;transform:none;box-shadow:none;background:none;border-radius:0}
-.main:has(.quest) .meadow .landscape{display:none}
-.main:has(.quest) .meadow>svg{position:absolute;height:100%;width:auto;max-height:none;left:18%;transform:translateX(-33%);top:0}
-.main:has(.quest) .meadow #kid{transform:translate(80px,56px) scale(.76);filter:drop-shadow(1px 5px 3px #613b2138)}
-.main:has(.quest) .meadow #pet{transform:translate(242px,275px) scale(.83)}
+.main:has(.quest) .stage[data-place]{width:100%;height:100%;top:0;left:0;transform:none;box-shadow:none;background:none;border-radius:0}
+.main:has(.quest) [data-place] .landscape{display:none}
+.main:has(.quest) [data-place]>svg{position:absolute;height:100%;width:auto;max-height:none;left:18%;transform:translateX(-33%);top:0}
+.main:has(.quest) [data-place] #kid{transform:translate(80px,56px) scale(.76);filter:drop-shadow(1px 5px 3px #613b2138)}
+.main:has(.quest) [data-place] #pet{transform:translate(242px,275px) scale(.83)}
 .main:has(.quest) .side:before{position:absolute;--pos:0 100%;width:7.5%;bottom:15%;left:24%;filter:drop-shadow(0 6px 4px #6d4c2559)}
-.main:has(.quest) .side:has(#pet):before,.main:has(.quest) .side:not(:has(.meadow)):before{display:none}
+.main:has(.quest) .side:has(#pet):before,.main:has(.quest) .side:not(:has([data-place])):before{display:none}
 .main:has(.quest) .side:after{top:10%;left:18%;max-width:15%;font-size:clamp(17px,2vw,32px);line-height:1.1;padding:.45em .6em}
 .main:has(.quest) .quest{grid-column:1/-1;width:43%;grid-row:2;position:relative;align-self:center;margin:26px 0 88px 34%;padding:clamp(14px,1.8vw,34px) 2.5%;gap:clamp(7px,1vw,14px);color:var(--navy)}
 .quest .row{justify-content:center;font-weight:800;color:#066c76;font-size:clamp(17px,1.85vw,29px);padding-right:30px}
@@ -79,7 +79,7 @@ body:has(.quest) .app{max-width:1600px;padding:0 0 28px;gap:0}
  .main:has(.quest) .side:after{left:14%;max-width:16%}
  .main:has(.quest) .side:before{left:23%;width:7%}
  .main:has(.quest) .tabs button{flex-direction:column}
- .main:has(.quest) .meadow>svg{left:16%;height:88%;top:10%}
+ .main:has(.quest) [data-place]>svg{left:16%;height:88%;top:10%}
  .quest~.modes .mode{flex-direction:column;gap:4px}
  .quest~.modes .mode:before{width:58px}
 }
@@ -89,10 +89,9 @@ body:has(.quest) .app{max-width:1600px;padding:0 0 28px;gap:0}
  .main:has(.quest) .tabs{grid-template-columns:repeat(3,1fr)}
  .main:has(.quest) .tabs button{flex-direction:row;font-size:14px;gap:3px}
  .main:has(.quest) .side{height:clamp(210px,55vw,320px);min-height:0;align-self:start;background-size:100% 100%}
- .main:has(.quest) .meadow>svg{left:29%;height:92%;top:0}
+ .main:has(.quest) [data-place]>svg{left:29%;height:92%;top:0}
  .main:has(.quest) .side:after{left:38%;max-width:40%;top:12%}
  .main:has(.quest) .side:before{left:49%;width:13%;bottom:24%}
- .main:has(.quest) .stage:not(.meadow){width:65%;left:10%;height:95%}
  .main:has(.quest) .quest{width:94%;margin:calc(clamp(210px,55vw,320px) - 21px) auto 62px;padding:12px;gap:6px}
  .quest .path{top:calc(100% + 12px);font-size:14px}
  .quest .go-next{min-height:50px;margin:2px 0 10px}
@@ -130,16 +129,16 @@ body.focus #coach{display:block;margin-right:auto;padding:0;width:110px;height:6
 #coach svg{height:100%;width:100%;overflow:visible}
 .bigchar svg{width:min(260px,65vw);height:clamp(115px,27vh,235px);overflow:visible}
 #scene .pose,.bigchar .pose,#pv .pose,.building{filter:drop-shadow(0 2px 2px #542d202b)}
-.main:has(.quest) .meadow #kid{filter:none}
+.main:has(.quest) [data-place] #kid{filter:none}
 .petPic{display:inline-block;width:1.12em;height:1.1em;vertical-align:middle}
-body.focus:has(.lesson,.hintbox){background:var(--field) center/cover fixed}
-body.focus:has(.lesson,.hintbox) .panel{background:light-dark(#fffaf0,#192641);box-shadow:0 7px 0 #59302031}
+body.focus{background:var(--field) center/cover fixed}
+body.focus .panel{background:light-dark(#fffaf0,#192641);box-shadow:0 7px 0 #59302031}
 body.focus .hintbox.lesson,.lshow{background:light-dark(#fff,#22304a);border-radius:24px}
 body.focus .lesson .goal,body.focus .lgoal{color:light-dark(#08675c,#97f1da);background:light-dark(#dbf7e9,#154643);padding:10px 14px;border-radius:18px}
 body.focus .lesson .big.go,.hintbox.lesson+.btns .big.go{background:linear-gradient(#ffea61,#ffbc0c);color:#102b49;box-shadow:0 5px #d78d13}
 @media(max-width:600px),(max-height:660px){body.focus #coach{height:48px;width:72px}}
-.main:has(.quest) .meadow>svg{overflow:visible}
-.main:has(.quest) .side:has(.meadow #house .building){background-size:128% 100%;background-position:left center}
+.main:has(.quest) [data-place]>svg{overflow:visible}
+.main:has(.quest) .side:has([data-place="meadow"] #house .building){background-size:128% 100%;background-position:left center}
 body.focus:has(.mentor) #coach{display:none}
 body.focus header{max-width:960px;width:100%;margin:auto}
 .lessonIntro{width:100%;display:flex;align-items:center;justify-content:center;gap:12px;text-align:left}
@@ -156,3 +155,29 @@ body.focus header{max-width:960px;width:100%;margin:auto}
 /* Keep the touch target still. The play icon carries the invitation. */
 .go-next{animation:none}
 @media(prefers-reduced-motion:no-preference){.go-next .play{animation:soft 2.4s ease-in-out infinite}}
+
+body:not(:has(.quest)){background:linear-gradient(#b9e7ff33,#fff4da55),var(--field) center/cover fixed}
+body:not(:has(.quest)) header{background:var(--panel);border-radius:24px;padding:5px 10px}
+.trail,.wlock{background:var(--terrain) center/cover}
+.wlock div,.wlock .lk{background:var(--panel);padding:8px 14px;border-radius:18px}
+.world.locked .wlock svg{filter:drop-shadow(0 3px 3px #16205255);opacity:1}
+.trail{width:100%;min-height:410px}
+@container(min-width:560px){.trail{min-height:318px}}
+.tline path{fill:none;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.tline .rim{stroke:#652f3866;stroke-width:23}
+.tline .road{stroke:#fff6d0;stroke-width:18}
+.tline .todo{stroke:#bb8353;stroke-width:5;stroke-dasharray:5 11}
+.tline .did{stroke:#ffb80e;stroke-width:11;opacity:1}
+.trail .node .c{border:3px solid white;background-image:linear-gradient(#ffffff55,transparent 50%,#1023513d);box-shadow:inset 0 -5px #0002,0 5px 0 #22335785,0 7px 8px #30234455}
+.trail .node.nxt .c{background-color:#ef8c00;outline:4px solid #ffdb3e;color:white;text-shadow:0 2px #ad4c00}
+.trail .node.lock .c{background:linear-gradient(#f7fbff,#bbd0eb)!important;color:#496381;opacity:1}
+.trail .node .me{z-index:2;top:-36px;filter:drop-shadow(0 2px 1px #39190555)}
+.trail .node .stars,.trail .node .bl{z-index:2;background:#fff8df;margin-top:4px;box-shadow:0 2px 3px #231a3844}
+.mote{opacity:.6}
+@media(prefers-reduced-motion:no-preference){
+ .glint{animation:shineField 3s ease-in-out infinite}
+ .flake,.leaf{animation:fallField 7s linear infinite}
+ .bubble{animation:fallField 6s linear infinite reverse}
+}
+@keyframes shineField{0%,70%,100%{opacity:0;transform:scale(.1)}85%{opacity:1;transform:scale(1.15)}}
+@keyframes fallField{0%{opacity:0;transform:translate(-8px,-45px)}35%,65%{opacity:.9}100%{opacity:0;transform:translate(16px,68px) rotate(95deg)}}

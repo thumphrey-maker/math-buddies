@@ -41,7 +41,7 @@ function fix(p) { const d = newP(p.name || 'Buddy', p.g || 'boy'); for (const k 
    - A copy is also made once a week. The last 4 copies are kept and can be restored from Grown-ups.
    - Save data that can't be read is copied aside, never thrown away.
    - save() refuses to write fewer players than were there, unless a grown-up deleted one or restored a backup. */
-const APPV = 23;
+const APPV = 24;
 const SNAPS = KEY + '.snaps';
 function snaps() { try { const l = JSON.parse(localStorage.getItem(SNAPS) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
 function snapshot(raw, why, v) {
@@ -289,9 +289,35 @@ const sfx = {
  win: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, .25, 'triangle', i * .1)),
  chest: () => [392, 523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, .18, 'square', i * .08, .05))
 };
-function speak(t) {
- try { if (!('speechSynthesis' in window) || !t) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(String(t).replace(/\u2212/g, ' minus ').replace(/\u00d7/g, ' times ').replace(/\u00f7/g, ' divided by ').replace(/\?/g, '?')); u.rate = .9; u.pitch = 1.1; speechSynthesis.speak(u); } catch (e) {}
+// Safari may populate its voice list only after the first user gesture.
+function buddyVoice(g) {
+ const names = g === 'girl' ? ['Ana','Zoe','Ava','Samantha','Nicky','Allison','Karen','Serena','Female']
+  : ['Kevin','Evan','Nathan','Aaron','Oliver','Tom','Daniel','Alex','Male'];
+ const voices = (speechSynthesis.getVoices?.() || []).filter(v => /^en([-_]|$)/i.test(v.lang));
+ const rank = v => {
+  const i = names.findIndex(n => new RegExp('\\b' + n + '\\b','i').test(v.name));
+  return (i < 0 ? 100 : i * 3) + (v.localService === false ? 15 : 0)
+    + (/enhanced|premium|natural|neural/i.test(v.name) ? 0 : 2) + (/en[-_]US/i.test(v.lang) ? 0 : 2)
+    + (v.default ? 0 : 1);
+ };
+ return voices.sort((a,b) => rank(a)-rank(b))[0];
 }
+function speak(t, gender = P()?.g) {
+ if (!window.speechSynthesis || !window.SpeechSynthesisUtterance || !t) return;
+ speechSynthesis.cancel();
+ const u = new SpeechSynthesisUtterance(String(t).replace(/−/g,' minus ').replace(/×/g,' times ').replace(/÷/g,' divided by '));
+ const voice = buddyVoice(gender);
+ if (voice) u.voice = voice;
+ u.lang = voice?.lang || 'en-US';
+ u.rate = .91;
+ u.pitch = /\b(Ana|Kevin)\b/i.test(voice?.name) ? 1 : gender === 'girl' ? 1.29 : 1.18;
+ speechSynthesis.speak(u);
+}
+document.addEventListener('click', event => {
+ const button = event.target.closest('[data-listen]');
+ if (button) speak("Hi! I'm your buddy. Let's play and learn together!", button.dataset.listen);
+ else if (event.target.closest('[data-gender]')) window.speechSynthesis?.cancel();
+});
 
 /* ---------------- tiny animation engine ---------------- */
 function tw(dur, f, done) { if (RM.matches) { f(1); if (done) done(); return; } const t0 = performance.now(); const st = n => { const t = Math.min(1, (n - t0) / dur); f(t); if (t < 1) requestAnimationFrame(st); else if (done) done(); }; requestAnimationFrame(st); }
@@ -389,13 +415,21 @@ function applyItem(st, it) {
  return {eq, deco};
 }
 function shown() { const p = P(); let st = {eq: Object.assign({}, p.eq), deco: p.deco.slice()}; if (PREV) st = applyItem(st, PREV); return st; }
-function drawScene() { const p = P(); if (!p) return; const st = shown(); $('scene').classList.toggle('meadow', !st.eq.bg || st.eq.bg === 'meadow'); $('scene').innerHTML = A.scene(look(p), st.eq, st.deco); }
+function drawScene() {
+ const p = P(); if (!p) return;
+ const st = shown(), scene = $('scene');
+ const place = Object.prototype.hasOwnProperty.call(A.PLACE, st.eq.bg) ? st.eq.bg : 'meadow';
+ scene.dataset.place = place;
+ document.documentElement.style.setProperty('--field', 'url(images/' + place + '.webp)');
+ scene.innerHTML = A.scene(look(p), {...st.eq, bg:place}, st.deco);
+}
+
 // Align a purchased house with the hillside on wide menus. In all other
 // views the original 480-by-300 scene coordinates are used.
 function positionHome() {
  const house = $('house'), st = $('scene');
  if (!house || !house.firstElementChild) return;
- if (!st.classList.contains('meadow') || !document.querySelector('.quest')) {
+ if (!st.dataset.place || !document.querySelector('.quest')) {
   house.removeAttribute('transform'); return;
  }
  const frame = st.getBoundingClientRect(), art = st.firstElementChild.getBoundingClientRect();
@@ -1458,20 +1492,16 @@ const bossOpen = (p, w) => worldOpen(p, w) && (WORLDS[w].levels.every((_, s) => 
    up top starts the next stage, and the next stage on the trail has the kid's head and a tap ripple.
    Two layouts: two rows on wide panels, three on narrow ones (CSS picks with a container query). */
 const WDECO = ['\ud83c\udf4e', '\ud83d\udc1a', '\u2744\ufe0f', '\u2728'];
-const TRAIL = {wide: [[11, 30], [36, 30], [61, 30], [87, 30], [79, 74], [53, 74], [22, 72]], narrow: [[17, 16], [50, 16], [83, 16], [83, 49], [50, 49], [17, 49], [50, 83]]};
-const tree = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-2" y="0" width="4" height="12" rx="1" fill="#8a5a2b"/><circle r="10" cy="-4" fill="#4fae3e"/><circle r="7" cx="-6" cy="-1" fill="#5cbf48"/><circle r="2" cx="-4" cy="-6" fill="#e8413c"/><circle r="2" cx="4" cy="-2" fill="#e8413c"/><circle r="2" cx="1" cy="-10" fill="#e8413c"/></g>`;
-const palm = (x, y) => `<g transform="translate(${x} ${y})"><path d="M0 0 Q3 -12 1 -24" stroke="#9a6a3a" stroke-width="3" fill="none"/><path d="M1 -24 q-12 -4 -18 4 M1 -24 q12 -4 18 4 M1 -24 q-6 -10 -16 -10 M1 -24 q6 -10 16 -10" stroke="#3fa34d" stroke-width="3.5" fill="none" stroke-linecap="round"/></g>`;
-const pine = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 -16 L8 0 H-8Z M0 -24 L6 -10 H-6Z" fill="#2f7d5b"/><path d="M0 -24 L3 -17 H-3Z" fill="#fff"/><rect x="-1.5" y="0" width="3" height="4" fill="#6b4a2b"/></g>`;
-const SCENE = [
- /* Apple Meadow: rolling hills, apple trees, a little bear cave at the end */
- `<rect width="200" height="100" fill="#e7f6d9"/><path d="M0 70 Q50 55 100 68 T200 62 V100 H0Z" fill="#cdebb6"/><path d="M0 88 Q60 76 120 86 T200 84 V100 H0Z" fill="#bde3a1"/>${tree(8, 52, .9)}${tree(70, 46, .8)}${tree(190, 50)}${tree(130, 92, .7)}<path d="M4 98 a14 12 0 0 1 28 0Z" fill="#8a6a4a"/><path d="M11 98 a7 7 0 0 1 14 0Z" fill="#3b2a1a"/>`,
- /* Sunny Beach: sea and sand, palms, a dock */
- `<rect width="200" height="100" fill="#f7e7b9"/><path d="M0 0 H200 V40 Q150 48 100 40 T0 42Z" fill="#9fd8f5"/><path d="M0 34 Q25 30 50 34 T100 34 T150 34 T200 34" stroke="#fff" stroke-width="1.5" fill="none" opacity=".8"/>${palm(10, 60)}${palm(188, 58)}${palm(118, 96)}<rect x="160" y="84" width="34" height="4" fill="#a8743f"/><rect x="164" y="88" width="3" height="8" fill="#8a5a2b"/><rect x="186" y="88" width="3" height="8" fill="#8a5a2b"/>`,
- /* Snowy Peaks: mountains and pines */
- `<rect width="200" height="100" fill="#eaf3fb"/><path d="M0 60 L30 24 L52 50 L80 14 L112 52 L140 26 L170 54 L200 30 V100 H0Z" fill="#cfe0f1"/><path d="M30 24 L36 32 L24 32Z M80 14 L88 24 L72 24Z M140 26 L146 34 L134 34Z" fill="#fff"/>${pine(8, 66)}${pine(192, 64, 1.2)}${pine(124, 98, .9)}${pine(40, 98, .8)}`,
- /* Star Space: night sky, planets, stars */
- `<rect width="200" height="100" fill="#2b2160"/>${Array.from({length: 40}, (_, i) => `<circle cx="${(i * 47) % 200}" cy="${(i * 29) % 100}" r="${i % 3 ? .6 : 1.1}" fill="#fff" opacity=".8"/>`).join('')}<circle cx="182" cy="18" r="10" fill="#f6b24a"/><ellipse cx="182" cy="18" rx="16" ry="3.5" fill="none" stroke="#ffd98a" stroke-width="1.5"/><circle cx="14" cy="90" r="7" fill="#7ad0c8"/>`
-];
+const TRAIL = {wide: [[11, 30], [36, 30], [61, 30], [87, 30], [79, 74], [53, 74], [22, 72]], narrow: [[17, 19], [50, 19], [83, 19], [83, 49], [50, 49], [17, 49], [50, 80]]};
+const WORLD_ART = ['meadow','beach','snow','space'];
+function route(points) {
+ return points.reduce((path,[x,y],i) => {
+  if (!i) return 'M'+x+' '+y;
+  const [a,b] = points[i-1], bend = y-b > 20 ? (a>50 ? 11 : -10) : i%2 ? -5 : 5;
+  return y-b > 20 ? path+' C'+(a+bend)+' '+b+' '+(x+bend)+' '+y+' '+x+' '+y
+    : path+' Q'+(a+x)/2+' '+((b+y)/2+bend)+' '+x+' '+y;
+ },'');
+}
 function nextStage(p) {
  for (let w = 0; w < WORLDS.length; w++) {
   if (!worldOpen(p, w)) continue;
@@ -1488,14 +1518,14 @@ function renderMap() {
   : '<div class="hero done"><span class="ht"><b>You cleared every stage!</b><span>Play any stage again to win more stars.</span></span></div>';
  $('view').innerHTML = `<div class="row"><button class="back" data-menu>Menu</button><b>Adventure</b></div>${hero}` + WORLDS.map((W, w) => {
   const hd = right => `<h3><span><span class="wd" aria-hidden="true">${WDECO[w]}</span>${esc(W.n)}</span><small>${right}</small></h3>`;
-  if (!worldOpen(p, w)) return `<div class="world locked" style="--wc:${W.c}">${hd('Locked')}<div class="wlock"><svg viewBox="-60 -112 120 116" aria-hidden="true">${A.pet(W.boss.pet)}</svg><div><b>${W.levels.length} stages and ${esc(W.boss.n)}</b><span>Opens when you beat ${esc(WORLDS[w - 1].boss.n)} or reach Level ${W.levels[0] + 1}.</span></div><span class="lk">${LOCK}</span></div></div>`;
+  if (!worldOpen(p, w)) return `<div class="world locked" style="--wc:${W.c};--terrain:url(images/map-${WORLD_ART[w]}.webp)">${hd('Locked')}<div class="wlock"><svg viewBox="-60 -112 120 116" aria-hidden="true">${A.pet(W.boss.pet)}</svg><div><b>${W.levels.length} stages and ${esc(W.boss.n)}</b><span>Opens when you beat ${esc(WORLDS[w - 1].boss.n)} or reach Level ${W.levels[0] + 1}.</span></div><span class="lk">${LOCK}</span></div></div>`;
   const pos = i => `--x1:${TRAIL.wide[i][0]}%;--y1:${TRAIL.wide[i][1]}%;--x2:${TRAIL.narrow[i][0]}%;--y2:${TRAIL.narrow[i][1]}%`;
   const done = W.levels.map((_, s) => !!p.adv[w + '-' + s]); let reach = 0; while (reach < done.length && done[reach]) reach++; // cleared stages in a row from the start
-  const line = (pts, cls) => `<svg class="tline ${cls}" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts.map(q => q.join(',')).join(' ')}" class="todo" vector-effect="non-scaling-stroke"/>${reach ? `<polyline points="${pts.slice(0, reach + 1).map(q => q.join(',')).join(' ')}" class="did" vector-effect="non-scaling-stroke"/>` : ''}</svg>`;
+  const line = (pts, cls) => `<svg class="tline ${cls}" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="rim" d="${route(pts)}"/><path class="road" d="${route(pts)}"/><path class="todo" d="${route(pts)}"/>${reach ? `<path class="did" d="${route(pts.slice(0,reach+1))}"/>` : ''}</svg>`;
   const nodes = W.levels.map((lv, s) => { const open = stageOpen(p, w, s), st = p.adv[w + '-' + s] || 0, isNx = nx && nx.w === w && nx.s === s, sm = stageMech(lv);
    return `<button class="node ${open ? '' : 'lock'} ${isNx ? 'nxt' : ''}" style="${pos(s)}" data-w="${w}" data-s="${s}" ${open ? '' : 'disabled'} aria-label="Stage ${s + 1}: ${esc(M.L[lv].n)}${sm ? ', ' + MECH_N[sm][0] : ''}${open ? '' : ', locked'}${isNx ? ', next' : ''}">${isNx ? head : ''}<span class="c">${s + 1}</span>${open ? '' : `<span class="lkb">${LOCK}</span>`}${sm ? `<span class="mk" aria-hidden="true">${MECH_N[sm][1]}</span>` : ''}${starsHTML(st)}</button>`; }).join('');
   const bo = bossOpen(p, w), bst = p.adv[w + '-b'], bNx = nx && nx.w === w && nx.s === 'b';
-  return `<div class="world" style="--wc:${W.c}">${hd(`${done.filter(Boolean).length} of ${W.levels.length} stages`)}<div class="trail">${SCENE[w] ? `<svg class="tscene" viewBox="0 0 200 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${SCENE[w]}</svg>` : ''}${line(TRAIL.wide, 'lw')}${line(TRAIL.narrow, 'ln')}${nodes}<button class="node bossn ${bo ? '' : 'lock'} ${bNx ? 'nxt' : ''}" style="${pos(6)}" data-w="${w}" data-s="b" ${bo ? '' : 'disabled'} aria-label="Boss: ${esc(W.boss.n)}${bo ? '' : ', locked'}${bNx ? ', next' : ''}">${bNx ? head : ''}<span class="c"><svg viewBox="-60 -112 120 116">${A.pet(W.boss.pet)}</svg></span><span class="bl">${bst ? 'Beaten!' : 'Boss'}</span></button></div></div>`;
+  return `<div class="world" style="--wc:${W.c};--terrain:url(images/map-${WORLD_ART[w]}.webp)">${hd(`${done.filter(Boolean).length} of ${W.levels.length} stages`)}<div class="trail">${line(TRAIL.wide, 'widePath')}${line(TRAIL.narrow, 'narrowPath')}${nodes}<button class="node bossn ${bo ? '' : 'lock'} ${bNx ? 'nxt' : ''}" style="${pos(6)}" data-w="${w}" data-s="b" ${bo ? '' : 'disabled'} aria-label="Boss: ${esc(W.boss.n)}${bo ? '' : ', locked'}${bNx ? ', next' : ''}">${bNx ? head : ''}<span class="c"><svg viewBox="-60 -112 120 116">${A.pet(W.boss.pet)}</svg></span><span class="bl">${bst ? 'Beaten!' : 'Boss'}</span></button></div></div>`;
  }).join('');
  $('view').querySelectorAll('[data-w]').forEach(b => b.onclick = () => advStart(+b.dataset.w, b.dataset.s === 'b' ? 'b' : +b.dataset.s));
  if ($('advgo')) $('advgo').onclick = () => advStart(nx.w, nx.s);
@@ -1558,7 +1588,7 @@ function editLook(o, b) { if (b.dataset.gender) o.g = b.dataset.gender; if (b.da
 function lookEditor(o, withGender) {
  const L = {g: o.g, skin: o.skin, hair: o.hair, hc: o.hc, eye: o.eye, eq: o.eq || {}};
  return `<div class="opts">
- <div class="lbl">Boy or girl</div><div class="row">${['boy', 'girl'].map(g => `<button class="chip" data-gender="${g}" aria-pressed="${o.g === g}">${g === 'boy' ? 'Boy' : 'Girl'}</button>`).join('')}</div>
+ <div class="lbl">Boy or girl</div><div class="row">${['boy', 'girl'].map(g => `<button class="chip" data-gender="${g}" aria-pressed="${o.g === g}">${g === 'boy' ? 'Boy' : 'Girl'}</button>`).join('')}<button class="chip" data-listen="${o.g}">Hear my voice</button></div>
  <div class="lbl">Skin</div><div class="sw">${A.SKIN.map((c, i) => `<button style="background:${c}" data-skin="${i}" aria-pressed="${o.skin === i}" aria-label="Skin tone ${i + 1}"></button>`).join('')}</div>
  <div class="lbl">Hair color</div><div class="sw">${A.HAIRC.map((c, i) => `<button style="background:${c}" data-hc="${i}" aria-pressed="${o.hc === i}" aria-label="${A.HAIRN[i]} hair"></button>`).join('')}</div>
  <div class="lbl">Eyes</div><div class="sw">${A.EYES.map((c, i) => `<button style="background:${c}" data-eye="${i}" aria-pressed="${o.eye === i}" aria-label="Eye color ${i + 1}"></button>`).join('')}</div>
@@ -2069,7 +2099,7 @@ function restoreBackup(txt, btn) {
 }
 function seenAll() { S.ps.forEach(p => p.alerts.forEach(a => { a.seen = true; })); save(); drawBadge(); }
 $('who').onclick = () => { if (RUN && RUN.mode === 'trial') return; players(); };
-$('snd').onclick = () => { S.mute = !S.mute; save(); drawTop(); };
+$('snd').onclick = () => { S.mute = !S.mute; if (S.mute) window.speechSynthesis?.cancel(); save(); drawTop(); };
 
 /* ---------------- boot ---------------- */
 function start() {
@@ -2089,6 +2119,8 @@ function start() {
    header buttons step aside so only the question is left. Menu brings everything back. */
 function setFocus() {
  const on = !!P() && ((TAB === 'read' && !!RD) || (TAB === 'math' && MV === 'run' && !!RUN));
+ if (on && RUN?.mode === 'adv') document.body.style.setProperty('--field','url(images/'+WORLD_ART[RUN.w]+'.webp)');
+ else document.body.style.removeProperty('--field');
  if (document.body.classList.contains('focus') === on) return;
  $('coach').innerHTML = on ? companion() : '';
  document.body.classList.toggle('focus', on); window.scrollTo(0, 0);
