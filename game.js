@@ -22,6 +22,7 @@ function newP(name, g, skin = 0, hair = 0, hc = 0, eye = 0) {
  return {id: 'p' + Date.now() + R(100, 999), name, g, skin, hair, hc, eye, coins: 10, level: 0, rec: [], fast: 0, retry: [],
   eq: {top: girl ? 't-pink' : 't-blue', bottom: 'b-jeans', dress: girl ? 'd-sun' : null, shoes: 's-white', head: null, face: null, neck: null, back: null, hand: null, pet: null, bg: 'meadow', house: null},
   deco: [], cheer: 'mix', owned: FREE.slice(), total: 0, right: 0, streak: 0, best: 0, log: [], lessons: {}, trial: {}, adv: {}, mast: {}, known: {}, sst: {}, alerts: [], placed: 0, weak: {}, snooze: 0, taught: {}, ups: 0, tro: {}, troQ: [], cnt: {p: 0, l: 0, t: 0, a: 0}, fresh: [], tst: 0, tbest: 0, reps: {}, day: {d: '', n: 0, open: false}, auto: false,
+  discovered: {},
   rd: {level: 0, placed: 0, start: null, log: [], rec: [], hist: [], titles: [], stories: 0, best: 0, proofs: 0, tags: {}, les: {}, v: 2}};
 }
 function fix(p) { const d = newP(p.name || 'Buddy', p.g || 'boy'); for (const k in d) if (p[k] === undefined) p[k] = d[k]; p.eq = Object.assign({}, d.eq, p.eq); FREE.forEach(k => p.owned.includes(k) || p.owned.push(k)); if (p.level >= M.L.length) p.level = M.L.length - 1;
@@ -40,7 +41,7 @@ function fix(p) { const d = newP(p.name || 'Buddy', p.g || 'boy'); for (const k 
    - A copy is also made once a week. The last 4 copies are kept and can be restored from Grown-ups.
    - Save data that can't be read is copied aside, never thrown away.
    - save() refuses to write fewer players than were there, unless a grown-up deleted one or restored a backup. */
-const APPV = 20;
+const APPV = 21;
 const SNAPS = KEY + '.snaps';
 function snaps() { try { const l = JSON.parse(localStorage.getItem(SNAPS) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
 function snapshot(raw, why, v) {
@@ -225,7 +226,7 @@ function renderTrophies() {
  const champ = Object.assign({}, L, {eq: Object.assign({}, p.eq, {head: 'u-crown', back: 'u-cape', shoes: 'u-champ', top: 'u-champ', bottom: 'u-champ', dress: p.g === 'girl' ? 'u-champ' : null, hand: null, face: null, neck: null})});
  const card = t => { const done = !!p.tro[t.id], v = done ? t.goal : Math.min(t.v(p), t.goal), it = A.IT[t.gift[0]]; return `<div class="tro ${done ? 'won' : ''}"><div class="troi">${done ? TROPHY_SVG() : TROPHY_SVG('#dfe4ee', '#b8c0d0')}</div><div class="trot"><b>${esc(t.n)}</b><span class="mute">${esc(t.how)}</span><div class="bar"><span style="width:${Math.round(v / t.goal * 100)}%"></span></div><span class="mute">${done ? 'Won!' : `${v} of ${t.goal}`}</span>${t.each && !done ? `<div class="secs">${SECS.map(([k, nm]) => `<span class="${p.cnt[k] >= t.each ? 'met' : ''}">${nm} ${Math.min(p.cnt[k], t.each)}/${t.each}</span>`).join('')}</div>` : ''}</div><div class="trog ${done ? '' : 'lockd'}">${A.icon(it, L)}<span>${esc(it.n)}</span></div></div>`; };
  $('view').innerHTML = `<div class="row"><button class="back" data-menu>Menu</button><b>Trophies</b><span class="mute" style="margin-left:auto">${won} of ${TROPHIES.length} won</span></div>
- <div class="ubercard ${uberWon ? 'won' : ''}"><div class="uberpics"><svg viewBox="0 -40 200 340">${A.char(champ, uberWon ? 'happy' : 'smile')}</svg><svg viewBox="-68 -115 136 120"><g class="pidle">${A.pet('phoenix')}</g></svg></div><div><span class="mute" style="color:#ffe9a8">The uber prize</span><b>Galaxy Champion</b><span>${uberWon ? 'You did it! The whole outfit and the Rainbow Phoenix are yours.' : `Win all ${TROPHIES.length} trophies to unlock the Champion outfit, crown, Aurora cape and the Rainbow Phoenix.`}</span><div class="bar"><span style="width:${Math.round(won / TROPHIES.length * 100)}%"></span></div><span>${won} of ${TROPHIES.length} trophies</span></div></div>
+ <div class="ubercard ${uberWon ? 'won' : ''}"><div class="uberpics"><svg viewBox="0 -40 200 340">${A.char(champ, uberWon ? 'happy' : 'smile')}</svg><svg viewBox="-68 -115 136 120"><g class="pidle">${A.pet('phoenix')}</g></svg></div><div><span class="mute" style="color:#ffe9a8">Super prizes</span><b>Galaxy Champion</b><span>${uberWon ? 'You did it! The whole outfit and the Rainbow Phoenix are yours.' : `Win all ${TROPHIES.length} trophies to unlock the Champion outfit, crown, Aurora cape and the Rainbow Phoenix.`}</span><div class="bar"><span style="width:${Math.round(won / TROPHIES.length * 100)}%"></span></div><span>${won} of ${TROPHIES.length} trophies</span></div></div>
  <div class="tros">${TROPHIES.map(card).join('')}</div>`;
 }
 const MONTH = 30 * 864e5;
@@ -438,9 +439,59 @@ setInterval(() => {
 /* ---------------- tabs ---------------- */
 let TAB = 'math', MV = 'menu', CAT = 'look', HCAT = 'bg';
 document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { TAB = b.dataset.tab; PREV = null; { const p = P(), f = p ? freshOf(p).map(k => A.IT[k]).filter(it => tabOf(it.s) === TAB) : []; if (f.length) { const cur = TAB === 'home' ? HCAT : CAT; if (!f.some(it => it.s === cur)) { if (TAB === 'home') HCAT = f[0].s; else CAT = f[0].s; } FINDING = true; } } if (TAB !== 'math') stopRun(); drawScene(); render(); }));
+// Stable keys keep discoveries attached to the child even if we reorder the cards.
+const discoveries = {
+ science: [
+  ['ice','🧊 ☀️','Melting','Leave an ice cube on a warm plate. What will you see?',['A puddle','A bigger cube','Snow'],'Heat turns solid ice into liquid water. Try watching an ice cube melt in a bowl.'],
+  ['magnet','🧲','Magnets','Which thing will stick to a magnet?',['An iron nail','A wooden spoon','A rubber ball'],'Magnets pull on iron. Wood and rubber do not stick to a magnet.'],
+  ['shadow','🔦 🧸','Light','Shine a flashlight at a teddy bear. What appears on the wall behind it?',['A shadow','A rainbow','A cloud'],'The bear blocks the light. The dark shape behind it is a shadow.'],
+  ['plant','🌱 🪴','Plants','Two plants get water. One is in a dark closet. What is it missing?',['Light','Soil','A bigger name tag'],'Green plants use light to make food. Look for leaves growing toward a window.'],
+  ['frog','🥚 → ? → 🐸','Life cycles','What hatches from a frog egg in a pond?',['A tadpole','A caterpillar','A duckling'],'A tadpole swims with a tail. As it grows into a frog, it develops legs.'],
+  ['sound','🥁','Sound','What happens to a drum skin when you tap it?',['It vibrates','It melts','It grows'],'A vibration is a quick back-and-forth movement. Vibrations make sound.']
+ ],
+ world: [
+  ['route','🏠 → 🌳 → 🏫','Map walk','Walk from home to school. What do you pass on the way?',['A tree','A shop','A lake'],'The tree is between home and school. The arrows show your route.'],
+  ['library','📚','Our community','Where can you borrow a book and bring it back?',['The library','The bakery','The fire station'],'Libraries share books. Returning a book lets someone else read it.'],
+  ['past','📷','History','How could you find out what your street looked like 50 years ago?',['Find an old photo','Check today’s weather','Draw a future car'],'An old photo is a clue about the past. Historians use clues like this.'],
+  ['key','🟦 = 💧   🟩 = 🌳','Map keys','Your map shows a blue square. What does it stand for?',['Water','Trees','A road'],'A map key explains the symbols. Blue means water on this map.'],
+  ['vote','⚽ 3     🏀 5','Voting','Everyone votes once. Soccer gets 3 votes and basketball gets 5. Which game won?',['Basketball','Soccer','It’s a tie'],'Basketball got more votes. A vote is one way a group can choose together.'],
+  ['island','🏝️','Land and water','What do we call land with water all around it?',['An island','A lake','A river'],'An island has water all around it. A lake has land all around it.']
+ ]
+};
+function renderDiscoveries() {
+ const p = P(), list = discoveries[TAB], name = TAB === 'science' ? 'Science' : 'Our World';
+ const count = list.filter(([id]) => p.discovered[id]).length;
+ $('view').innerHTML = `<div class="row"><h2>${name}</h2><b>${count} of ${list.length} explored</b></div>
+ <div class="bar"><span style="width:${100*count/list.length}%"></span></div>
+ <div class="exploreGrid">${list.map(([id,pic,title],i) => `<button data-explore="${i}"><span aria-hidden="true">${pic}</span>${p.discovered[id] ? '✓ ' : ''}${title}</button>`).join('')}</div>`;
+ $('view').querySelectorAll('[data-explore]').forEach(b => b.onclick = () => explore(+b.dataset.explore));
+}
+function explore(index) {
+ const p = P(), list = discoveries[TAB];
+ const [id,pic,title,question,answers,why] = list[index];
+ const order = [0,1,2], first = R(0,2);
+ [order[0],order[first]] = [order[first],order[0]];
+ show(`<div class="row"><button class="back" id="closeCard">Back</button><b>${title}</b><button class="say" id="readCard" aria-label="Read aloud">${SPK}</button></div>
+ <div class="discoveryPic" aria-hidden="true">${pic}</div><h2>${question}</h2>
+ <div id="cardAnswers">${order.map(i => `<button class="big alt" data-option="${i}">${answers[i]}</button>`).join('')}</div>
+ <p role="status" id="explain"></p><button class="big go" id="nextCard" hidden>${index+1===list.length?'Done':'Next discovery'}</button>`);
+ $('closeCard').onclick = hide;
+ $('readCard').onclick = () => speak(question+' '+order.map(i => answers[i]).join('. ')+'. '+$('explain').textContent);
+ $('nextCard').onclick = () => index+1===list.length ? hide() : explore(index+1);
+ $('cardAnswers').onclick = e => {
+  const b = e.target.closest('[data-option]'); if (!b || b.disabled) return;
+  if (+b.dataset.option !== 0) {
+   b.disabled = true; $('explain').textContent = 'Take another look. Try a different answer.'; return;
+  }
+  p.discovered[id] = Date.now(); save(); sfx.ok();
+  $('cardAnswers').innerHTML = `<b>✓ ${answers[0]}</b>`;
+  $('explain').textContent = why; $('nextCard').hidden = false; $('nextCard').focus();
+  renderDiscoveries();
+ };
+}
 function render() {
  document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === TAB)); drawTabs();
- if (TAB === 'math') renderMath(); else if (TAB === 'read') renderRead(); else if (TAB === 'closet') renderShop(true); else renderShop(false);
+ if (TAB === 'math') renderMath(); else if (TAB === 'read') renderRead(); else if (discoveries[TAB]) renderDiscoveries(); else if (TAB === 'closet') renderShop(true); else renderShop(false);
  if (TAB !== 'math' && TAB !== 'read') enter(TAB); scrollHint(); drawBuddy();
 }
 /* Category rows that scroll sideways fade at the edge, so kids can tell there's more. */
@@ -453,6 +504,28 @@ const ICONS = {
  tri: '<svg viewBox="0 0 64 64"><circle cx="32" cy="36" r="22" fill="#fff"/><circle cx="32" cy="36" r="17" fill="none" stroke="#5b3fd0" stroke-width="3"/><path d="M32 36 V24 M32 36 L40 40" stroke="#5b3fd0" stroke-width="4" stroke-linecap="round"/><rect x="27" y="6" width="10" height="7" rx="2" fill="#fff"/></svg>',
  pra: '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="#fff"/><circle cx="32" cy="32" r="18" fill="#ff5a5f"/><circle cx="32" cy="32" r="10" fill="#fff"/><circle cx="32" cy="32" r="4" fill="#ff5a5f"/></svg>'
 };
+function prizeTrail(p) {
+ const won = UBER.v(p), left = UBER.goal - won;
+ return `<button class="prizeTrail" data-mv="trophies">
+  <svg viewBox="-70 -122 140 132" aria-hidden="true">${A.pet('phoenix')}</svg>
+  <span class="prizeText"><b>Super prizes</b><span>Rainbow Phoenix + Galaxy Champion outfit</span></span>
+  <span class="trackText"><b>${left ? left + (left === 1 ? ' trophy to go!' : ' trophies to go!') : 'You unlocked them!'}</b>
+  <span class="rail" aria-hidden="true" style="--progress:${100*won/UBER.goal}%"><span></span><i>★</i></span>
+  <span>${won} of ${UBER.goal} trophies</span></span>
+  <span class="seeGoals">See trophies ›</span></button>`;
+}
+function dailyPick(p) {
+ const date = new Date(), midnight = date.setHours(0,0,0,0);
+ const done = Object.values(p.discovered).some(d => d >= midnight) || p.log.some(q => q.d >= midnight) || p.rd.log.some(q => q.d >= midnight);
+ return `<div class="pickDay"><b>${done ? '✓ You practised today!' : 'Today’s pick'}</b>
+  <button data-pick="math">1 math problem</button>
+  <button data-pick="read">1 reading question</button>
+  <button data-pick="lesson">Try a lesson</button></div>`;
+}
+function finishPick() {
+ stopRun(); RD = null; TAB = 'math'; MV = 'menu';
+ save(); drawScene(); drawTop(); render(); window.scrollTo(0, 0);
+}
 function renderMath() {
  const p = P(); if (!p) return;
  enter('math:' + MV); drawBuddy();
@@ -462,11 +535,16 @@ function renderMath() {
  if (MV === 'adv') return renderMap();
  if (MV === 'skills') return renderSkills();
  if (MV === 'trophies') return renderTrophies();
+ $('scene').parentElement.dataset.hello = 'Hi, ' + p.name + '!';
  const d = dayInfo(p), nx = nextStep(p), f = freshOf(p), top = p.level >= M.L.length - 1;
  $('view').innerHTML = `${f.length ? `<button class="newprize" data-findnew><span class="gi">\ud83c\udf81</span><span><b>You got ${f.length === 1 ? 'a new prize' : f.length + ' new prizes'}!</b><span>Tap to find ${f.length === 1 ? 'it' : 'them'}</span></span></button>` : ''}
- <div class="next"><div class="row"><span class="tag">Level ${p.level + 1}</span><b>${esc(M.L[p.level].n)}</b><button class="say" id="saynext" aria-label="Read it to me">${SPK}</button></div>
- ${top ? '' : `<div class="path dup"><span>Level ${p.level + 1}</span>${starsHTML(nx.got, 5)}<span>Level ${p.level + 2}</span></div>`}
- <button class="go-next" data-next><span class="play" aria-hidden="true"></span><span class="gt"><span>Your next step</span><b>${esc(nx.title)}</b><span>${esc(nx.why)}</span></span><span class="gic" aria-hidden="true">${nx.icon}</span></button></div>
+ <div class="next quest"><div class="row"><span class="tag">Level ${p.level + 1}</span><b>${esc(M.L[p.level].n)}</b><button class="say" id="saynext" aria-label="Read it to me">${SPK}</button></div>
+ <h2 id="quest-title">${esc(nx.title)}</h2>
+ <p>${esc(nx.why)}</p>
+ <button class="go-next" data-next aria-describedby="quest-title">Let’s play!</button>
+ ${top ? '' : `<div class="path"><span>Level ${p.level + 1}</span>${starsHTML(nx.got, 5)}<span>Level ${p.level + 2}</span></div>`}</div>
+ ${prizeTrail(p)}
+ ${dailyPick(p)}
  <div class="lbl">More ways to play</div>
  <div class="modes">
   <button class="mode m-adv" data-mv="adv">${ICONS.adv}<b>Adventure</b><span>Beat stages and boss battles</span></button>
@@ -475,12 +553,14 @@ function renderMath() {
   <button class="mode m-pra" data-mv="practice">${ICONS.pra}<b>Practice</b><span>Gets harder as you get better</span></button>
  </div>
  <button class="skillsb" data-mv="skills"><b>My skills</b><span>${(() => { const L = skillList(p), st = L.filter(s => s.st === 'star').length; return `${st} of ${L.length} super stars`; })()}</span></button>
- <button class="skillsb trob" data-mv="trophies"><b>Trophies</b><span>${(() => { const w = TROPHIES.filter(t => p.tro[t.id]).length, nx = TROPHIES.find(t => !p.tro[t.id]); return p.tro.uber ? 'Galaxy Champion!' : `${w} of ${TROPHIES.length} won${nx ? ` · Next: ${esc(nx.how.toLowerCase())}` : ''}`; })()}</span></button>
  <div class="daily dup"><div class="row"><b>Today's treasure chest</b><span class="mute" style="margin-left:auto">${Math.min(d.n, GOAL)} of ${GOAL} questions</span></div><div class="bar"><span style="width:${Math.min(100, d.n / GOAL * 100)}%"></span></div>${d.open ? '<span class="mute">Opened today. Come back tomorrow for a new one!</span>' : ''}</div>`;
  setTimeout(maybeTrophy, 400);
 }
 $('view').addEventListener('click', e => {
  const b = e.target.closest('button'); if (!b) return;
+ if (b.dataset.pick === 'math') return startRun({mode:'practice', daily:true});
+ if (b.dataset.pick === 'read') return rdStart({mode:'practice', daily:true});
+ if (b.dataset.pick === 'lesson') return startRun({mode:'lesson', level:P().level});
  if (b.dataset.mv) { const v = b.dataset.mv; if (v === 'practice') startRun({mode: 'practice'}); else { MV = v; renderMath(); } return; }
  if (b.dataset.menu !== undefined) { stopRun(); MV = 'menu'; drawScene(); renderMath(); return; }
  const p = P();
@@ -520,6 +600,7 @@ function startRun(cfg) {
 function stopRun() { clearInterval(TIMER); TIMER = 0; if (RUN) RUN.dead = true; RUN = null; try { speechSynthesis.cancel(); } catch (e) {} }
 function nextQ() {
  const r = RUN, p = P(); if (!r) return;
+ if (r.daily && r.results.length) return finishPick();
  let q = null;
  if (r.mode === 'practice') { r.level = p.level; r.since = (r.since || 0) + 1; const k = p.retry.findIndex(x => x.at <= r.since && x.q.level === p.level); if (k > -1) { q = p.retry.splice(k, 1)[0].q; q.again = 1; }
   // mixed review: every 5th question, bring back an older skill that is due a check-up or still shaky
@@ -1601,7 +1682,7 @@ function rdHow(tag, first) {
 function renderReadQ() {
  const r = RD, q = r.q; if (!q) return;
  const place = r.mode === 'place', long = q.kind === 'story' || q.kind === 'sentence';
- const head = place ? `Reading check · Level ${q.level + 1}` : r.mode === 'lesson' ? (r.phase === 'try' ? `Lesson: ${esc(RL[r.level].n)} · Try one` : `Lesson check · ${Math.min(r.n, 5)} of 5`) : `Reading level ${r.level + 1} · Question ${Math.min(r.n, RD_ROUND)} of ${RD_ROUND}${q.review ? (r.n === 1 ? ' · Warm-up' : ' · Review') : ''}`;
+ const head = r.daily ? 'Today’s reading question' : place ? `Reading check · Level ${q.level + 1}` : r.mode === 'lesson' ? (r.phase === 'try' ? `Lesson: ${esc(RL[r.level].n)} · Try one` : `Lesson check · ${Math.min(r.n, 5)} of 5`) : `Reading level ${r.level + 1} · Question ${Math.min(r.n, RD_ROUND)} of ${RD_ROUND}${q.review ? (r.n === 1 ? ' · Warm-up' : ' · Review') : ''}`;
  const T = q.tag && MBRead.TAGS[q.tag];
  const sent = (s, i) => r.prove ? `<button class="ps pv" data-pi="${i}">${esc(s)}</button>` : `<span class="ps${r.hl === i ? ' hl' : ''}${r.pf === i ? ' pf' : ''}">${esc(s)}</span>`;
  const passage = q.passage ? `${r.prove ? `<div class="pvhint" id="pvhint">\ud83d\udd75\ufe0f Bonus coin: ${esc(T.prove.toLowerCase())}</div>` : ''}<div class="passage${r.prove ? ' proving' : ''}" id="rpass">${q.title ? `<h3>${esc(q.title)}</h3>` : ''}${q.passage.map(sent).join(' ')}</div>` : '';
@@ -1699,6 +1780,7 @@ function rdAfter() {
 }
 function rdMore() {
  const r = RD; if (!r) return;
+ if (r.daily) return finishPick();
  if (r.n < RD_ROUND) return rdNext();
  const got = r.results.filter(x => x === 2).length;
  show(`<h2>${got >= 6 ? 'Great reading!' : got >= 4 ? 'Nice work!' : 'Good practice!'}</h2><div class="bigchar"><svg viewBox="0 -20 200 320">${A.char(look(P()), 'happy')}</svg></div><p style="font-size:22px">${got} of ${r.results.length} right on the first try</p>${r.proofs ? `<p>\ud83d\udd75\ufe0f You proved ${r.proofs} ${r.proofs === 1 ? 'answer' : 'answers'}!</p>` : ''}<p>+${r.coins} coins</p><div class="btns"><button class="big alt" id="rdone">Done</button><button class="big go" id="ragain">Keep reading</button></div>`);
@@ -1959,5 +2041,35 @@ function setFocus() {
 new MutationObserver(setFocus).observe($('view'), {childList: true});
 window.MBDebug = {get run() { return RUN; }, get read() { return RD; }, get state() { return S; }, get lastAct() { return LAST_ACT; }, celebrate, TROPHIES, UBER, checkTrophies, skillInfo};
 start();
-if ('serviceWorker' in navigator && location.protocol === 'https:' && window.top === window) navigator.serviceWorker.register('sw.js').catch(() => {});
+function refreshPick() {
+ const el = document.querySelector('.pickDay');
+ if (el && P() && !document.hidden) el.outerHTML = dailyPick(P());
+}
+document.addEventListener('visibilitychange', refreshPick);
+function midnightRefresh() {
+ const next = new Date(); next.setHours(24,0,0,0);
+ setTimeout(() => { refreshPick(); midnightRefresh(); }, next - Date.now() + 100);
+}
+midnightRefresh();
+if ('serviceWorker' in navigator && location.protocol === 'https:' && window.top === window) {
+ // A resumed iPad can keep a page running for days. Never reload during play.
+ const workers = navigator.serviceWorker;
+ const askVersion = () => workers.controller?.postMessage('version');
+ workers.addEventListener('controllerchange', askVersion);
+ workers.addEventListener('message', e => {
+  if (e.source === workers.controller && e.data?.appVersion > APPV) $('update').classList.add('ready');
+ });
+ $('update').onclick = () => {
+  if ($('ov').hidden && $('view').querySelector('[data-next]')) location.reload();
+ };
+ workers.register('sw.js', {updateViaCache:'none'}).then(reg => {
+  askVersion();
+  const refresh = () => {
+   if (!document.hidden && navigator.onLine) reg.update().catch(() => {});
+  };
+  document.addEventListener('visibilitychange', refresh);
+  window.addEventListener('online', refresh);
+  setInterval(refresh, 300000);
+ }).catch(() => {});
+}
 })();

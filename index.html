@@ -536,6 +536,127 @@ body.focus .back{font-weight:800;font-size:19px;min-height:48px;padding:6px 18px
 @media(max-width:560px){.lstep p{font-size:20px}.lw{font-size:21px;padding:6px 12px}.lt{min-width:44px;height:52px;font-size:30px}.lpic{min-width:80px;padding:8px 10px}.lpic .re{font-size:46px}}
 .rword.rsent{font-size:30px;line-height:1.3;max-width:620px}.rch.k-ending button{font-size:30px}
 @media(max-width:560px){.rword.rsent{font-size:23px}.rch.k-ending button{font-size:23px}.rch.k-word button{font-size:32px}}
+/* Math landing screen. Keep the player's theme and the existing game screens. */
+body:has(.quest){background:light-dark(#fff9ea,#10284a)}
+.app:has(.quest) header{color:light-dark(#103554,#fff)}
+.app:has(.quest) h1{text-shadow:none}
+.app:has(.quest) h1:after{content:" ★";color:#ffbd19}
+.app:has(.quest) .pill.w{box-shadow:0 3px 0 #16364c20}
+.app:has(.quest) #coins{background:#ffe9a6;color:#523200}
+.main:has(.quest){
+ grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:center;
+ --ink:light-dark(#103554,#fff);color:var(--ink)
+}
+.main:has(.quest) :is(.panel,#view){display:contents}
+.main:has(.quest) :is(.tabs,.lbl,.modes,.daily,.newprize){grid-column:1/-1}
+.main:has(.quest) .tabs{grid-row:1;background:var(--panel);border-radius:24px;padding:6px;box-shadow:0 4px 0 #16364c12}
+.main:has(.quest) .tabs button{background:transparent;min-height:50px}
+.main:has(.quest) .tabs button[aria-pressed=true]{background:#a6f2ce;color:#103554;box-shadow:0 3px 0 #60c59c}
+.main:has(.quest) .side{position:relative;grid-row:2;grid-column:1}
+.main:has(.quest) .stage,.quest{border:5px solid var(--panel);border-radius:32px;box-shadow:0 6px 0 #16364c19,0 10px 26px #16364c0c}
+.main:has(.quest) .buddy{display:none}
+.quest{grid-row:2;grid-column:2;align-self:stretch;justify-content:center;background:var(--panel);padding:12px 5%;text-align:center;gap:10px}
+.quest .row{color:light-dark(#08685f,#8aefdb);font-size:19px;flex-wrap:nowrap;text-align:left}
+.quest .tag{background:#c5f7e3;color:#095b4a;flex:none}
+.quest h2{font-size:clamp(28px,3.4vw,44px);overflow-wrap:anywhere}
+.quest p{font-size:19px;line-height:1.2}
+.quest .go-next{justify-content:center;background:linear-gradient(#ffe765,#ffba0b);color:#102b49;box-shadow:inset 0 3px #fff6a9,0 6px #dc8809;min-height:68px;border-radius:999px;font-size:31px;font-weight:800;margin:6px 0 10px;animation:none}
+.quest .go-next:active{box-shadow:0 2px #dc8809;transform:translateY(4px)}
+.quest .go-next:before{content:"";border:12px solid transparent;border-left:19px solid currentColor;border-right:0}
+.quest .path{flex-wrap:wrap}
+.main:has(.quest) .lbl{text-align:center;font-size:26px;margin:4px 0 -8px}
+.main:has(.quest) .modes{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:8px}
+.quest~.modes .mode{color:#103554;display:grid;grid-template-columns:auto 1fr;align-content:center;column-gap:10px;background:linear-gradient(#ffffff54,transparent),var(--tile);box-shadow:0 5px var(--rim),inset 0 3px #ffffff88;min-height:110px}
+.quest~.modes svg{grid-row:span 2;align-self:center;margin:0;width:56px;height:56px;background:var(--badge);padding:5px;border-radius:18px;transform:rotate(-7deg)}
+.quest~.modes .m-adv{--tile:#a2efbc;--rim:#62bd88;--badge:#188353}
+.quest~.modes .m-les{--tile:#ffd3a2;--rim:#ea9d60;--badge:#e67636}
+.quest~.modes .m-tri{--tile:#d6c0ff;--rim:#a78add;--badge:#7650db}
+.quest~.modes .m-pra{--tile:#a7deff;--rim:#65b4e6;--badge:#2481b8}
+.quest~.skillsb,.quest~.daily{background:var(--panel);box-shadow:0 3px #16364c14;align-self:stretch}
+.quest~.skillsb b{flex:none}
+.quest~.skillsb span{text-align:right;font-size:15px}
+.main:has(.quest) .side:after{content:attr(data-hello);position:absolute;top:12%;left:32%;max-width:60%;overflow-wrap:anywhere;background:white;color:#103554;border-radius:24px 24px 24px 4px;box-shadow:0 4px #16364c1a;font-weight:800;font-size:clamp(17px,2vw,26px);padding:5px 16px;pointer-events:none;transform:rotate(-4deg)}
+.main:has(.quest) .side:has(#bub[opacity="1"]):after{display:none}
+#update{display:none}
+.main:has(.quest) #update.ready{display:block;grid-column:1/-1;background:#b9f3da;color:#103554;border-radius:20px;padding:12px;font-weight:800}
+.quest~.daily{display:flex!important;grid-row:auto}
+@media(max-width:1000px){
+ .main:has(.quest) .modes{grid-template-columns:1fr 1fr}
+ .quest~.skillsb{grid-column:1/-1}
+}
+@media(max-width:760px){
+ .main:has(.quest){gap:12px}
+ .main:has(.quest) .side,.quest{grid-column:1/-1}
+ .main:has(.quest) .side{width:min(100%,420px);justify-self:center}
+ .main:has(.quest) .stage svg{max-height:none}
+ .quest{grid-row:3;padding:6px 12px;gap:5px}
+ .quest .row,.quest p{font-size:16px}
+ .quest .go-next{min-height:54px;font-size:26px}
+ .main:has(.quest) .tabs{gap:2px}
+ .main:has(.quest) .tabs button{font-size:15px;flex-direction:column;padding:4px 0}
+ .main:has(.quest) .ti{font-size:24px;margin:0}
+ .quest~.modes .mode{display:flex;align-items:center;text-align:center;padding:10px 5px;gap:5px}
+ .quest~.modes .mode b{font-size:19px}
+ .app:has(.quest){padding:8px;gap:8px}
+ .app:has(.quest) header{gap:6px}
+ .app:has(.quest) .pill{font-size:15px;padding:4px 9px}
+}
+@media(max-width:500px){
+ .app:has(.quest) h1{width:100%;text-align:center}
+ .app:has(.quest) header{justify-content:center}
+ .quest .path{font-size:13px;gap:4px}
+ .quest .stars i{width:20px;height:20px}
+}
+.prizeTrail,.pickDay{grid-column:1/-1;display:flex;align-items:center;gap:18px;border-radius:24px;padding:8px 22px}
+.prizeTrail{color:white;background:radial-gradient(circle at 6% 50%,#9655dd,transparent 20%),linear-gradient(115deg,#5136ae,#232667);box-shadow:0 5px #201953;text-align:left;line-height:1.15}
+.prizeTrail svg{width:94px;height:94px;flex:none}
+.prizeTrail b{display:block;font-size:22px}
+.prizeText{max-width:245px}
+.prizeText b{color:#ffde70;font-size:26px;margin-bottom:4px}
+.trackText{flex:1;text-align:center;font-size:15px}
+.rail{position:relative;display:block;margin:13px 14px 11px;background:#141944;border-radius:20px;box-shadow:0 0 0 2px #a39aec}
+.rail span{display:block;width:var(--progress);background:linear-gradient(#fff295,#ffa822);height:14px;border-radius:20px}
+.rail i{position:absolute;top:50%;left:var(--progress);transform:translate(-50%,-50%);background:#ffd956;border:3px solid white;color:#673600;font:20px/26px sans-serif;text-align:center;width:32px;border-radius:50%;box-shadow:0 2px 4px #12113499}
+.seeGoals{background:#ffffff26;padding:12px;border-radius:18px;font-weight:800}
+.pickDay{background:var(--panel);justify-content:center;flex-wrap:wrap;margin-top:4px;gap:8px}
+.pickDay button{background:var(--soft);padding:10px 16px;min-height:46px;font-weight:800;border-radius:18px}
+.quest~.skillsb{grid-column:1/-1}
+@media(max-width:900px){
+ .prizeTrail{gap:10px;padding:12px}
+ .prizeTrail svg{width:72px;height:72px}
+ .seeGoals{display:none}
+}
+@media(max-width:650px){
+ .prizeTrail{display:grid;grid-template-columns:auto 1fr;font-size:15px}
+ .prizeText{max-width:none}
+ .trackText{grid-column:1/-1}
+ .pickDay b{width:100%;text-align:center}
+ .pickDay button{font-size:15px;padding:6px 10px}
+}
+body:not(.focus) .tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+.tabs button{font-size:18px;padding:4px;flex-direction:column;gap:4px}
+.tabs .ti{margin:0;font-size:24px}
+.main:has(.quest) .tabs button{flex-direction:row;gap:7px}
+.main:has(.exploreGrid) .buddy{display:none}
+.exploreGrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.exploreGrid button{background:light-dark(#dff8eb,#254358);padding:14px 4px;font-weight:800;font-size:20px;border-radius:22px;box-shadow:0 4px #309b8670}
+.exploreGrid button:nth-child(3n+2){background:light-dark(#fff0cf,#52402c)}
+.exploreGrid button:nth-child(3n){background:light-dark(#ece4ff,#3d3368)}
+.exploreGrid span,.discoveryPic{display:block;font-size:clamp(22px,3.2vw,42px);padding:8px 0}
+.discoveryPic{font-size:clamp(30px,7vw,62px)}
+#cardAnswers{display:grid;gap:10px;font-size:22px}
+#cardAnswers button:disabled{opacity:.45}
+#nextCard[hidden]{display:none}
+#explain{font-size:20px}
+@media(max-width:1100px){
+ body:not(.focus) .main:not(:has(.quest)) .tabs{grid-template-columns:repeat(3,1fr)}
+ .main:has(.quest) .tabs button{flex-direction:column;font-size:16px}
+}
+@media(max-width:610px){
+ body:not(.focus) .main:has(.quest) .tabs{grid-template-columns:repeat(3,1fr)}
+ .main:has(.quest) .tabs button{flex-direction:row;font-size:14px;gap:3px;min-height:46px}
+ .main:has(.quest) .tabs .ti{font-size:18px}
+}
 </style>
 </head>
 <body>
@@ -554,10 +675,13 @@ body.focus .back{font-weight:800;font-size:19px;min-height:48px;padding:6px 18px
    <div class="tabs" role="group" aria-label="Sections">
     <button data-tab="math" aria-pressed="true"><span class="ti" aria-hidden="true">🧮</span>Math</button>
     <button data-tab="read" aria-pressed="false"><span class="ti" aria-hidden="true">📖</span>Reading</button>
+    <button data-tab="science" aria-pressed="false"><span class="ti" aria-hidden="true">🔬</span>Science</button>
+    <button data-tab="world" aria-pressed="false"><span class="ti" aria-hidden="true">🌎</span>Our World</button>
     <button data-tab="closet" aria-pressed="false"><span class="ti" aria-hidden="true">👕</span>Closet</button>
     <button data-tab="home" aria-pressed="false"><span class="ti" aria-hidden="true">🏠</span>Home</button>
    </div>
    <div id="view"></div>
+   <button id="update">New version ready · Tap to update</button>
   </div>
  </div>
 </div>
