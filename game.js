@@ -41,7 +41,7 @@ function fix(p) { const d = newP(p.name || 'Buddy', p.g || 'boy'); for (const k 
    - A copy is also made once a week. The last 4 copies are kept and can be restored from Grown-ups.
    - Save data that can't be read is copied aside, never thrown away.
    - save() refuses to write fewer players than were there, unless a grown-up deleted one or restored a backup. */
-const APPV = 24;
+const APPV = 25;
 const SNAPS = KEY + '.snaps';
 function snaps() { try { const l = JSON.parse(localStorage.getItem(SNAPS) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
 function snapshot(raw, why, v) {
@@ -616,7 +616,7 @@ function renderMath() {
  <h2 id="quest-title">${esc(nx.title)}</h2>
  <p>${nx.sg?.kind === 'place' && !p.placed ? 'Try a few questions to get started.' : esc(nx.why)}</p>
  <button class="go-next" data-next aria-describedby="quest-title">Let’s play!</button>
- ${top ? '' : `<div class="path">${starsHTML(nx.got, 5)}<span>To Level ${p.level + 2}</span><button class="treasureLink" aria-label="Today's treasure chest, ${Math.min(d.n, GOAL)} of ${GOAL} questions"></button></div>`}</div>
+ ${top ? '' : `<div class="path">${starsHTML(nx.got, 5)}<span>To Level ${p.level + 2}</span></div>`}</div>
  ${prizeTrail(p)}
  ${dailyPick(p)}
  <div class="lbl">More ways to play</div>
@@ -627,12 +627,16 @@ function renderMath() {
   <button class="mode m-pra" data-mv="practice">${ICONS.pra}<b>Practice</b><span>Gets harder as you get better</span></button>
  </div>
  <button class="skillsb" data-mv="skills"><b>My skills</b><span>${(() => { const L = skillList(p), st = L.filter(s => s.st === 'star').length; return `${st} of ${L.length} super stars`; })()}</span></button>
- <div class="daily dup" id="treasure"><div class="row"><b>Today's treasure chest</b><span class="mute" style="margin-left:auto">${Math.min(d.n, GOAL)} of ${GOAL} questions</span></div><div class="bar"><span style="width:${Math.min(100, d.n / GOAL * 100)}%"></span></div>${d.open ? '<span class="mute">Opened today. Come back tomorrow for a new one!</span>' : ''}</div>`;
+ <div class="daily" id="treasure">
+ <b>Today's treasure chest</b>
+ <span>${d.open ? 'Opened! A new chest arrives tomorrow.' : d.n >= GOAL ? 'Your coins are ready!' : `${GOAL-d.n} more question${GOAL-d.n===1?'':'s'} to go`}</span>
+ <div class="bar" role="progressbar" aria-label="Daily questions" aria-valuemin="0" aria-valuemax="${GOAL}" aria-valuenow="${Math.min(d.n,GOAL)}"><span style="width:${Math.min(100,d.n/GOAL*100)}%"></span></div>
+ ${d.n >= GOAL && !d.open ? '<button class="chip" id="claimDaily">Open chest</button>' : ''}</div>`;
  setTimeout(maybeTrophy, 400);
 }
 $('view').addEventListener('click', e => {
  const b = e.target.closest('button'); if (!b) return;
- if (b.classList.contains('treasureLink')) return $('chestgo') ? openChest() : $('treasure').scrollIntoView({block:'center'});
+ if (b.id === 'claimDaily') return openChest();
  if (b.dataset.pick === 'math') return startRun({mode:'practice', daily:true});
  if (b.dataset.pick === 'read') return rdStart({mode:'practice', daily:true});
  if (b.dataset.pick === 'lesson') return startRun({mode:'lesson', level:P().level});
@@ -1639,11 +1643,12 @@ function creator() {
 }
 function openChest() {
  const p = P(), d = dayInfo(p); if (d.open || d.n < GOAL || (RUN && RUN.mode === 'trial')) return;
- const lid = '<path class="lid" d="M20 60 Q20 30 60 30 Q100 30 100 60Z" fill="#c98a3a" stroke="#8a5a2b" stroke-width="4"/>';
- show(`<h2>Treasure chest!</h2><p style="font-size:20px">You answered ${GOAL} questions today. Tap the chest!</p><button id="cst" style="align-self:center"><svg viewBox="0 0 120 110" width="200" height="180"><g id="lidg">${lid}<rect x="54" y="48" width="12" height="14" rx="2" fill="#ffc83d"/></g><rect x="20" y="58" width="80" height="44" rx="6" fill="#a86d35" stroke="#8a5a2b" stroke-width="4"/><rect x="20" y="70" width="80" height="6" fill="#ffc83d"/></svg></button><div id="cres"></div>`);
+ show(`<h2>Treasure chest!</h2><p id="chestMsg">You answered ${GOAL} questions today. Tap the chest!</p>
+ <button id="cst" aria-label="Open treasure chest"></button><div id="cres" aria-live="polite"></div>`);
  $('cst').onclick = () => {
   if (d.open) return; d.open = true; const n = R(15, 30); p.coins += n; save(); drawTop(); sfx.chest(); confetti(); celebrate(true);
-  const g = $('lidg'); tw(500, t => g.setAttribute('transform', `rotate(${(-60 * t).toFixed(0)} 20 60)`));
+  $('chestMsg').textContent = 'You found treasure!';
+  $('cst').outerHTML = '<div class="coinBurst" aria-hidden="true"><i></i><i></i><i></i></div>';
   $('cres').innerHTML = `<p style="font-size:28px;font-weight:800">+${n} coins!</p><div class="btns"><button class="big go" id="okb">Yay!</button></div>`;
   $('okb').onclick = () => { hide(); render(); };
  };

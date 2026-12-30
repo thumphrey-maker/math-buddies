@@ -58,8 +58,25 @@ body:has(.quest) .app{max-width:1600px;padding:0 0 28px;gap:0}
 .quest~.modes .m-pra{--pos:100% 0}
 .quest~.modes .mode svg,.quest~.modes .mode span{display:none}
 .quest~.modes .mode b{font-size:clamp(17px,2vw,32px)}
-.quest~.daily{position:relative;padding-left:92px}
-.quest~.daily:before{position:absolute;left:10px;top:0;width:70px;--pos:33.3333% 100%}
+.quest~#treasure{position:relative;padding:14px 18px 14px 104px;min-height:106px;justify-content:center;gap:4px;line-height:1.2;background:linear-gradient(115deg,#ffedb8,#fffdf2);border:3px solid white;color:#512e12;border-radius:24px}
+.quest~#treasure:before{position:absolute;left:9px;top:50%;transform:translateY(-50%);width:84px;--pos:33.3333% 100%}
+#treasure b{font-size:21px}
+#treasure .bar{width:100%;flex:none;background:#edd9ae;height:14px;margin-top:4px}
+#treasure .bar span{background:linear-gradient(#ffd84e,#ef9100)}
+#claimDaily{align-self:flex-start;background:#137751;color:white;margin-top:6px}
+#cst,.coinBurst{width:min(206px,42vh,60vw);aspect-ratio:1;align-self:center;position:relative;flex:none}
+#cst:before{content:"";position:absolute;inset:0;background:var(--toys) 33.3333% 100%/400% 200% no-repeat;filter:drop-shadow(0 7px 4px #81420833)}
+.coinBurst{background:radial-gradient(#ffe47f99,transparent 70%)}
+.coinBurst i{position:absolute;width:54%;aspect-ratio:1;top:37%;left:4%;background:var(--toys) 66.6667% 100%/400% 200% no-repeat}
+.coinBurst i:nth-child(2){left:41%}
+.coinBurst i:last-child{top:6%;left:23%}
+@media(prefers-reduced-motion:no-preference){
+ #cst:before{animation:chestBob 2s ease-in-out infinite}
+ .coinBurst i{animation:coinReward .55s ease-out both}
+ .coinBurst i:last-child{animation-delay:.1s}
+}
+@keyframes chestBob{50%{transform:translateY(-5px) rotate(2deg)}}
+@keyframes coinReward{from{transform:translateY(45%) scale(.4);opacity:0}65%{transform:translateY(-10%) scale(1.08)}to{transform:none;opacity:1}}
 @media(min-width:1380px){
  .app:has(.quest) #snd .sl{display:none}
  .app:has(.quest) #snd{padding:4px 10px}
@@ -99,8 +116,6 @@ body:has(.quest) .app{max-width:1600px;padding:0 0 28px;gap:0}
  .ov:has(.gb,.builder,.players){background-size:cover;background-position:85% center}
  .main:has(.quest) .lbl{font-size:23px}
 }
-.treasureLink{width:62px;height:62px;margin:-14px -22px -14px 2px;background:var(--toys) 33.3333% 100%/400% 200% no-repeat}
-@media(max-width:900px){.treasureLink{width:48px;height:48px}}
 @media(max-width:360px){.quest .path{gap:3px;padding:6px 12px}.quest .stars i{width:20px}}
 body:has(#scene:empty){background:var(--paper) var(--field) center/cover fixed}
 @media(min-width:1380px){
