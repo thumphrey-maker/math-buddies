@@ -206,3 +206,8 @@ body:not(:has(.quest)) header{background:var(--panel);border-radius:24px;padding
 @media(max-width:660px){body:not(.focus) .app .main .panel .tabs{grid-template-columns:repeat(3,1fr)}.app .main .panel .tabs button{min-height:80px;font-size:17px}.app .main .panel .tabs .ti{font-size:34px}}
 @media(max-width:360px){.app .main .panel .tabs{gap:6px}.app .main .panel .tabs button{font-size:15px}.app .main .panel .tabs .ti{font-size:30px}}
 @media(min-width:1380px){.app .main:has(.quest) .panel .tabs button{min-height:58px;font-size:18px;gap:6px;padding:4px 2px}.app .main:has(.quest) .panel .tabs .ti{font-size:28px}}
+/* Header text is readable on its white card (non-home screens), and the longer name fits on one row on iPads */
+body:not(:has(.quest)) header{color:var(--ink)}
+body:not(:has(.quest)) header h1{text-shadow:none}
+body:not(:has(.quest)) #coins{background:#ffe9a6;color:#523200}
+@media(min-width:561px) and (max-width:1100px){header h1{font-size:clamp(24px,3.3vw,40px)}}
