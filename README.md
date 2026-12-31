@@ -1,6 +1,6 @@
-# Math Buddies
+# Learning Buddies
 
-A math practice app for kids (Kindergarten to 3rd grade), built to run on an iPad from the Home Screen.
+A math and reading app for kids (Kindergarten to 3rd grade), built to run on an iPad from the Home Screen.
 
 - Adaptive practice that aims for about 80% right, plus Lessons, Timed Trial and Adventure.
 - Step-by-step lessons for all 24 skills, automatic re-teaching when a child struggles, and a monthly level check.

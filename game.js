@@ -41,7 +41,7 @@ function fix(p) { const d = newP(p.name || 'Buddy', p.g || 'boy'); for (const k 
    - A copy is also made once a week. The last 4 copies are kept and can be restored from Grown-ups.
    - Save data that can't be read is copied aside, never thrown away.
    - save() refuses to write fewer players than were there, unless a grown-up deleted one or restored a backup. */
-const APPV = 25;
+const APPV = 26;
 const SNAPS = KEY + '.snaps';
 function snaps() { try { const l = JSON.parse(localStorage.getItem(SNAPS) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
 function snapshot(raw, why, v) {
@@ -209,7 +209,7 @@ function showTrophy(done) {
   [523, 659, 784, 1047, 784, 1047, 1319, 1568].forEach((f, i) => tone(f, .3, 'triangle', i * .14));
   setTimeout(confetti, 700); setTimeout(confetti, 1400);
   const champ = Object.assign({}, L, {eq: Object.assign({}, p.eq, {head: 'u-crown', back: 'u-cape', shoes: 'u-champ', top: 'u-champ', bottom: 'u-champ', dress: p.g === 'girl' ? 'u-champ' : null, hand: null, face: null, neck: null})});
-  show(`<div class="uber"><h2>GALAXY CHAMPION!</h2><p style="font-size:20px">You won all ${TROPHIES.length} trophies! That's the biggest prize in Math Buddies.</p><div class="uberstage"><svg viewBox="0 -40 200 340" class="uberkid">${A.char(champ, 'happy')}</svg><svg viewBox="-68 -115 136 120" class="uberpet"><g class="petMove">${A.pet('phoenix')}</g></svg></div><p style="font-size:18px">You get the <b>Champion outfit</b>, the <b>Aurora cape</b>, the <b>Champion crown</b> and the <b>Rainbow Phoenix</b>!</p><div class="btns"><button class="big go" id="tw">Wear it all!</button><button class="big alt" id="tl">Later</button></div></div>`);
+  show(`<div class="uber"><h2>GALAXY CHAMPION!</h2><p style="font-size:20px">You won all ${TROPHIES.length} trophies! That's the biggest prize in Learning Buddies.</p><div class="uberstage"><svg viewBox="0 -40 200 340" class="uberkid">${A.char(champ, 'happy')}</svg><svg viewBox="-68 -115 136 120" class="uberpet"><g class="petMove">${A.pet('phoenix')}</g></svg></div><p style="font-size:18px">You get the <b>Champion outfit</b>, the <b>Aurora cape</b>, the <b>Champion crown</b> and the <b>Rainbow Phoenix</b>!</p><div class="btns"><button class="big go" id="tw">Wear it all!</button><button class="big alt" id="tl">Later</button></div></div>`);
   speak('Galaxy Champion! You won every trophy!');
   $('tw').onclick = () => { ['top:u-champ', 'bottom:u-champ', 'head:u-crown', 'back:u-cape', 'shoes:u-champ', 'pet:phoenix'].concat(p.g === 'girl' ? ['dress:u-champ'] : []).forEach(k => wear(p, A.IT[k])); p.eq.hand = null; p.eq.face = null; p.eq.neck = null; p.fresh = p.fresh.filter(k => !t.gift.includes(k)); save(); hide(); drawScene(); drawTop(); setTimeout(() => { kidAct('flip'); petAct('spin'); petSay('You are a CHAMPION!'); fx('star', 158, 120, 12); }, 80); showTrophy(done); };
  } else {
@@ -2019,7 +2019,7 @@ function readReport(p) {
  </div>`;
 }
 function readLibrary() {
- return `<details class="rdlib"><summary style="font-weight:800;min-height:44px;display:flex;align-items:center">\ud83d\udcd6 Read every story the app uses</summary><p class="mute">All stories and questions are written for Math Buddies and stored in the app. Levels 1 to 11 build their questions from word lists and short story patterns.</p>${MBRead.library().map(g => `<h4>Level ${g.lv + 1}: ${esc(g.n)}</h4>${g.items.map(it => `<p><b>${esc(it.t)}.</b> ${esc(it.s.join(' '))}<br><span class="mute">${it.qs.map(q => `${esc(q[0])} (${esc(q[1])})`).join(' · ')}</span></p>`).join('')}`).join('')}</details>`;
+ return `<details class="rdlib"><summary style="font-weight:800;min-height:44px;display:flex;align-items:center">\ud83d\udcd6 Read every story the app uses</summary><p class="mute">All stories and questions are written for Learning Buddies and stored in the app. Levels 1 to ${MBRead.IDX('why')} build their questions from word lists and short story patterns.</p>${MBRead.library().map(g => `<h4>Level ${g.lv + 1}: ${esc(g.n)}</h4>${g.items.map(it => `<p><b>${esc(it.t)}.</b> ${esc(it.s.join(' '))}<br><span class="mute">${it.qs.map(q => `${esc(q[0])} (${esc(q[1])})`).join(' · ')}</span></p>`).join('')}`).join('')}</details>`;
 }
 function parents() {
  stopRun(); RD = null; if (TAB === 'math') { MV = 'menu'; }
@@ -2073,19 +2073,19 @@ function backupPanel() {
 }
 async function saveBackup() {
  const d = new Date(), stamp = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
- const name = `math-buddies-backup-${stamp}.json`, txt = JSON.stringify({app: BK_APP, v: 1, saved: d.toISOString(), data: S});
+ const name = `learning-buddies-backup-${stamp}.json`, txt = JSON.stringify({app: BK_APP, v: 1, saved: d.toISOString(), data: S});
  const file = new File([txt], name, {type: 'application/json'});
  let ok = false;
- try { if (navigator.canShare && navigator.canShare({files: [file]})) { await navigator.share({files: [file], title: 'Math Buddies backup'}); ok = true; } } catch (e) { if (e && e.name === 'AbortError') return 'Backup not saved (cancelled).'; }
+ try { if (navigator.canShare && navigator.canShare({files: [file]})) { await navigator.share({files: [file], title: 'Learning Buddies backup'}); ok = true; } } catch (e) { if (e && e.name === 'AbortError') return 'Backup not saved (cancelled).'; }
  if (!ok) { const a = document.createElement('a'), u = URL.createObjectURL(file); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
  S.backup = Date.now(); save();
  return `Backup saved: ${name}. Keep it somewhere safe, like the Files app.`;
 }
 /* Check a backup file before trusting it: right app, sane shape, players only. */
 function readBackup(txt) {
- if (txt.length > 5e6) throw new Error('That file is too big to be a Math Buddies backup.');
- let o; try { o = JSON.parse(txt); } catch (e) { throw new Error("That file isn't a Math Buddies backup."); }
- if (!o || o.app !== BK_APP || !o.data || !Array.isArray(o.data.ps)) throw new Error("That file isn't a Math Buddies backup.");
+ if (txt.length > 5e6) throw new Error('That file is too big to be a Learning Buddies backup.');
+ let o; try { o = JSON.parse(txt); } catch (e) { throw new Error("That file isn't a Learning Buddies backup."); }
+ if (!o || o.app !== BK_APP || !o.data || !Array.isArray(o.data.ps)) throw new Error("That file isn't a Learning Buddies backup.");
  const ps = o.data.ps.filter(p => p && typeof p === 'object' && typeof p.name === 'string' && typeof p.id === 'string').slice(0, 12);
  if (!ps.length) throw new Error('That backup has no players in it.');
  ps.forEach(p => { p.name = p.name.slice(0, 14); ['level', 'coins', 'total', 'right'].forEach(k => { p[k] = Math.max(0, +p[k] | 0); }); ['owned', 'log', 'deco', 'alerts', 'rec', 'retry', 'troQ'].forEach(k => { if (!Array.isArray(p[k])) delete p[k]; }); ['eq', 'lessons', 'trial', 'adv', 'mast', 'known', 'tro', 'cnt', 'reps', 'taught', 'weak', 'day', 'rd'].forEach(k => { if (!p[k] || typeof p[k] !== 'object' || Array.isArray(p[k])) delete p[k]; }); fix(p); });

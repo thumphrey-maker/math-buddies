@@ -196,3 +196,13 @@ body:not(:has(.quest)) header{background:var(--panel);border-radius:24px;padding
 }
 @keyframes shineField{0%,70%,100%{opacity:0;transform:scale(.1)}85%{opacity:1;transform:scale(1.15)}}
 @keyframes fallField{0%{opacity:0;transform:translate(-8px,-45px)}35%,65%{opacity:.9}100%{opacity:0;transform:translate(16px,68px) rotate(95deg)}}
+
+/* Bigger tabs that are easy to read, and the one you're on is easy to spot (rebuilt on v25) */
+.app .main .panel .tabs{gap:8px}
+.app .main .panel .tabs button{min-height:86px;font-size:19px;flex-direction:column;gap:4px;padding:6px 2px;border-radius:20px;background:light-dark(#ffffffd9,#ffffff1f);border:3px solid transparent;box-shadow:0 3px 0 #16364c26;white-space:nowrap}
+.app .main .panel .tabs .ti{font-size:38px;margin:0;flex:none;line-height:1}
+.app .main .panel .tabs button[aria-pressed=true]{background:#a6f2ce;color:#103554;border-color:#ffc83d;box-shadow:0 0 0 3px #ffc83d,0 5px 0 #60c59c;transform:translateY(-2px)}
+@media(min-width:1000px){.app .main:has(.quest) .panel .tabs button{flex-direction:row;font-size:22px;min-height:74px;gap:10px}.app .main:has(.quest) .panel .tabs .ti{font-size:36px}body:not(.focus) .app .main:not(:has(.quest)) .panel .tabs{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:660px){body:not(.focus) .app .main .panel .tabs{grid-template-columns:repeat(3,1fr)}.app .main .panel .tabs button{min-height:80px;font-size:17px}.app .main .panel .tabs .ti{font-size:34px}}
+@media(max-width:360px){.app .main .panel .tabs{gap:6px}.app .main .panel .tabs button{font-size:15px}.app .main .panel .tabs .ti{font-size:30px}}
+@media(min-width:1380px){.app .main:has(.quest) .panel .tabs button{min-height:58px;font-size:18px;gap:6px;padding:4px 2px}.app .main:has(.quest) .panel .tabs .ti{font-size:28px}}
