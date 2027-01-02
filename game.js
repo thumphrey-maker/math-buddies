@@ -41,7 +41,7 @@ function fix(p) { const d = newP(p.name || 'Buddy', p.g || 'boy'); for (const k 
    - A copy is also made once a week. The last 4 copies are kept and can be restored from Grown-ups.
    - Save data that can't be read is copied aside, never thrown away.
    - save() refuses to write fewer players than were there, unless a grown-up deleted one or restored a backup. */
-const APPV = 26;
+const APPV = 27;
 const SNAPS = KEY + '.snaps';
 function snaps() { try { const l = JSON.parse(localStorage.getItem(SNAPS) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
 function snapshot(raw, why, v) {
@@ -674,7 +674,7 @@ function startRun(cfg) {
  if (RUN.mode === 'trial') { RUN.ends = performance.now() + 60000; TIMER = setInterval(trialTick, 200); }
  if (RUN.phase !== 'learn') nextQ(); else renderRun();
  drawBuddy();
- if (p.auto && !S.mute && RUN.phase === 'learn') setTimeout(() => speak(lessonSpeech()), 300);
+ if (p.auto && !quiet() && RUN.phase === 'learn') setTimeout(() => speak(lessonSpeech()), 300);
 }
 function stopRun() { clearInterval(TIMER); TIMER = 0; if (RUN) RUN.dead = true; RUN = null; try { speechSynthesis.cancel(); } catch (e) {} }
 function nextQ() {
@@ -690,14 +690,21 @@ function nextQ() {
  r.mech = mechFor(r, q); if (r.mech) delete q.story; r.massist = null;
  r.assist = !!r.mech && r.results.length > 0 && r.results[r.results.length - 1] < 2;
  renderRun();
- if (p.auto && !S.mute && r.mode !== 'trial') speak(r.mech ? r.say : M.say(q));
+ if (p.auto && !quiet() && r.mode !== 'trial') speak(r.mech ? r.say : M.say(q));
 }
 function lessonSpeech() { const r = RUN, L = r.les, st = L.steps[r.step]; return (r.step === 0 ? L.goal + ' ' : '') + st.t.join(' ') + (r.step === L.steps.length - 1 && L.tip ? ' ' + L.tip : ''); }
 function hintSpeech() { const h = M.hint(RUN.q); return h.lines.join(' ') + ` The answer is ${RUN.q.a}.`; }
 /* ---------------- hands-on lesson steps ----------------
    The child does the step (taps blocks, counts tens, builds a number); Next appears when it's done.
    Tens are blue sticks and ones are orange blocks, and the written digits use the same colors. */
+function readAlongHTML(p) {
+ const mode = p.quiet ? 'off' : p.auto ? 'all' : 'early';
+ return `<div class="readAlong" role="group" aria-label="Read along for ${esc(p.name)}"><b>Read along</b>${[['off','Off','Nothing is read out until they tap the speaker'],['early','Early reading','Reads early reading levels out loud'],['all','Everything','Reads every question and lesson out loud']].map(([v,t,d]) => `<button data-ra="${v}" data-id="${p.id}" aria-pressed="${mode === v}" title="${d}">${t}</button>`).join('')}<span class="mute">${p.quiet ? 'Off: they try first, and the speaker button reads it when they ask.' : p.auto ? 'Everything is read out loud.' : 'Early reading levels are read out loud.'}</span></div>`;
+}
 const sayIt = t => { if (!S.mute) speak(t); };
+// Read along Off: nothing is read out on its own. Speaker buttons and listening questions still talk.
+const quiet = () => S.mute || !!P()?.quiet;
+const askIt = t => { if (!quiet()) speak(t); };
 const rodH = (lit, lab, i) => `<button class="rod ${lit ? 'lit' : ''}" ${i !== undefined ? `data-i="${i}"` : 'tabindex="-1"'} aria-label="a ten">${lab !== undefined ? `<span class="lab">${lab}</span>` : ''}${'<i></i>'.repeat(10)}</button>`;
 const oneH = (lit, lab, i) => `<button class="one ${lit ? 'lit' : ''}" ${i !== undefined ? `data-i="${i}"` : 'tabindex="-1"'} aria-label="a one">${lab !== undefined ? `<span class="lab">${lab}</span>` : ''}</button>`;
 const pvNum = (x, y) => x ? `<span class="pv"><b class="tn">${x}</b><b class="on">${y}</b></span>` : `<span class="pv"><b class="on">${y}</b></span>`;
@@ -875,7 +882,7 @@ function mFeed(el, q, assist) {
  const g = el.querySelector('.feed');
  const ask = () => {
   if (RUN !== r || r.hint) return;
-  r.say = 'How many apples are left?'; $('qq').innerHTML = '<div class="q sm mq">How many apples are <b>left</b>?</div>'; sayIt(r.say);
+  r.say = 'How many apples are left?'; $('qq').innerHTML = '<div class="q sm mq">How many apples are <b>left</b>?</div>'; askIt(r.say);
   g.onclick = null; g.setAttribute('data-tap', ''); wireTap(el);
   if (assist) num();
   $('fch').innerHTML = `<div class="choices" id="ch">${M.choices(q).map(v => `<button data-v="${v}">${v}</button>`).join('')}</div>`;
@@ -954,7 +961,7 @@ function mTwins(el, q, assist) {
  };
  const ask = () => {
   if (RUN !== r || r.hint) return; asked = true;
-  r.say = `${q.x} and ${q.x}. How many starfish in all?`; $('qq').innerHTML = `<div class="q sm mq"><b>${q.x}</b> and <b>${q.x}</b>. How many starfish <b>in all</b>?</div>`; sayIt(r.say);
+  r.say = `${q.x} and ${q.x}. How many starfish in all?`; $('qq').innerHTML = `<div class="q sm mq"><b>${q.x}</b> and <b>${q.x}</b>. How many starfish <b>in all</b>?</div>`; askIt(r.say);
   $('wb').hidden = true; $('wcnt').textContent = ''; draw();
   $('fch').innerHTML = `<div class="choices" id="ch">${M.choices(q).map(v => `<button data-v="${v}">${v}</button>`).join('')}</div>`;
   $('ch').onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled) mcheck(+b.dataset.v, b); };
@@ -1033,7 +1040,7 @@ function mFort(el, q, assist, space) {
  const ask = () => {
   if (RUN !== r || r.hint || asked) return; asked = true;
   r.say = sub ? 'How many blocks are left?' : `How many blocks are ${W.here} now?`;
-  $('qq').innerHTML = `<div class="q sm mq">How many blocks are ${sub ? '<b>left</b>' : `${W.here} <b>now</b>`}?</div>`; sayIt(r.say);
+  $('qq').innerHTML = `<div class="q sm mq">How many blocks are ${sub ? '<b>left</b>' : `${W.here} <b>now</b>`}?</div>`; askIt(r.say);
   draw();
   let cs = M.choices(q);
   if (space && sub) { const flip = Math.abs(Math.floor(q.x / 10) - yt) * 10 + Math.abs(q.x % 10 - yo); // the "smaller digit from bigger" mistake, so the detector can catch it
@@ -1074,7 +1081,7 @@ function mUfo(el, q, assist) {
  const ask = () => {
   if (RUN !== r || r.hint || asked) return; asked = true;
   r.say = `${q.x} UFOs with ${q.y} aliens each. How many aliens in all?`;
-  $('qq').innerHTML = `<div class="q sm mq"><b>${q.x}</b> ${q.x === 1 ? 'UFO' : 'UFOs'} with <b>${q.y}</b> each. How many aliens <b>in all</b>?</div>`; sayIt(r.say);
+  $('qq').innerHTML = `<div class="q sm mq"><b>${q.x}</b> ${q.x === 1 ? 'UFO' : 'UFOs'} with <b>${q.y}</b> each. How many aliens <b>in all</b>?</div>`; askIt(r.say);
   $('ub').hidden = true; $('ucnt').textContent = ''; draw();
   $('fch').innerHTML = `<div class="choices" id="ch">${M.choices(q).map(v => `<button data-v="${v}">${v}</button>`).join('')}</div>`;
   $('ch').onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled) mcheck(+b.dataset.v, b); };
@@ -1099,7 +1106,7 @@ function mShare(el, q, assist) {
  const ask = () => {
   if (RUN !== r || r.hint || asked) return; asked = true;
   r.say = 'How many stars does each rocket get?';
-  $('qq').innerHTML = `<div class="q sm mq">How many stars does <b>each</b> rocket get?</div>`; sayIt(r.say);
+  $('qq').innerHTML = `<div class="q sm mq">How many stars does <b>each</b> rocket get?</div>`; askIt(r.say);
   $('sb').hidden = true; draw();
   $('fch').innerHTML = `<div class="choices" id="ch">${M.choices(q).map(v => `<button data-v="${v}">${v}</button>`).join('')}</div>`;
   $('ch').onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled) mcheck(+b.dataset.v, b); };
@@ -1186,7 +1193,7 @@ function renderRun() {
    ${last && L.tip ? `<div class="tip"><b>Tip:</b> ${esc(L.tip)}</div>` : ''}
    <div class="steps">${L.steps.map((_, i) => `<i class="${i === r.step ? 'now' : i < r.step ? 'ok' : ''}"></i>`).join('')}</div></div>
    <div class="btns" id="lbtns"></div>`;
-  const go = k => { r.step = k; renderRun(); sfx.pop(); if (P().auto && !S.mute) speak(lessonSpeech()); };
+  const go = k => { r.step = k; renderRun(); sfx.pop(); if (P().auto && !quiet()) speak(lessonSpeech()); };
   r.done = r.done || {};
   const btns = () => {
    const need = st.act && !r.done[r.step];
@@ -1205,7 +1212,7 @@ function renderRun() {
   $('view').innerHTML = runHeader() + `<div class="hintbox"><div class="lessonIntro">${mentor()}<h3>Let's work it out</h3></div><div class="q sm">${esc(M.text(q))}</div>${h.svg ? `<div class="vis">${h.svg}</div>` : ''}${h.lines.map(l => `<p>${esc(l)}</p>`).join('')}<div class="big-a">The answer is ${q.a}</div>${!r.hintOnly && r.err && M.MISTAKES[r.err] && M.MISTAKES[r.err].k ? `<div class="tip"><b>Remember:</b> ${esc(M.MISTAKES[r.err].k)}</div>` : ''}<div class="btns">${r.mode === 'practice' && !r.hintOnly && skillInfo(P(), q.sk).st === 'help' ? '<button class="big alt" id="takeles">Show me a lesson</button>' : ''}<button class="big go" id="gotit">${r.hintOnly ? 'Now I try!' : 'Got it!'}</button></div></div>`;
   $('gotit').onclick = () => { if (r.hintOnly) { r.hint = false; r.hintOnly = false; renderRun(); } else after(); };
   if ($('takeles')) $('takeles').onclick = () => startRun({mode: 'lesson', level: q.sk});
-  if (P().auto && !S.mute) speak(hintSpeech());
+  if (P().auto && !quiet()) speak(hintSpeech());
   return;
  }
  if (r.mech) return renderMech();
@@ -1750,7 +1757,7 @@ function rdNext() {
  renderReadQ();
  if (q.tag && r.mode === 'practice' && !p.rd.tags[q.tag]) { p.rd.tags[q.tag] = 1; save(); return rdHow(q.tag, true); }
  if (q.hear) setTimeout(() => speak(q.say), 250); // these questions are about hearing a word, so they always talk
- else if (!S.mute && (p.auto || q.level < MBRead.PHON)) setTimeout(() => speak(q.say), 250);
+ else if (!quiet() && (p.auto || q.level < MBRead.PHON)) setTimeout(() => speak(q.say), 250);
 }
 /* A strategy card (adapted from the idea of teaching a strategy before the quiz): what this kind of
    question asks, and a tiny worked example. Shows the first time, and any time the badge is tapped. */
@@ -1760,7 +1767,7 @@ function rdHow(tag, first) {
   <div class="howex"><p class="passage" style="margin:0">${esc(st)}</p><p><b>${esc(qq)}</b></p><p class="howa">\u2705 ${esc(a)}</p><p>${esc(why)}</p></div>
   <div class="btns"><button class="big go" id="howok">${first ? 'Got it, let\u2019s read!' : 'Got it!'}</button></div>`);
  $('howok').onclick = () => { hide(); if (RD) RD.start = performance.now(); };
- if (!S.mute) speak(`${T.how} ${why}`);
+ if (!quiet()) speak(`${T.how} ${why}`);
 }
 function renderReadQ() {
  const r = RD, q = r.q; if (!q) return;
@@ -1819,7 +1826,7 @@ function rdAnswer(i) {
   r.done = false; r.right = i; r.prove = canProve; renderReadQ();
   const b = document.querySelector(`#rch [data-ri="${i}"]`); if (b) b.classList.add('right');
   $('rfb').className = 'fb ok';
-  if (canProve) { if (!S.mute) speak(T.prove); return; }
+  if (canProve) { if (!quiet()) speak(T.prove); return; }
   setTimeout(() => { if (RD === r) rdAfter(); }, q.kind === 'story' ? 1300 : 900);
   return;
  }
@@ -1838,7 +1845,7 @@ function rdAnswer(i) {
  else if (typeof q.hint === 'number') { r.hl = q.hint; r.fbt = 'Almost! Read the yellow sentence again, then try once more.'; }
  else r.fbt = `Almost! ${q.hint || 'Try once more.'}`;
  renderReadQ(); $('rfb').className = 'fb mid'; kidAct('hmm');
- if (!S.mute) speak(T ? T.tip : typeof q.hint !== 'number' ? q.hint : '');
+ if (!quiet()) speak(T ? T.tip : typeof q.hint !== 'number' ? q.hint : '');
 }
 function rdRec(p, res) {
  const rd = p.rd; rd.rec.push(res); if (rd.rec.length > 10) rd.rec.shift();
@@ -1926,7 +1933,7 @@ function rdShowHTML(sh) {
  return `<div class="lshow">${h}</div>`;
 }
 function rdLearnText() { const r = RD, L = MBRead.LESSONS[r.level], st = L.steps[r.step]; return (r.step === 0 ? L.goal + ' ' : '') + st.t.join(' ') + (r.step === L.steps.length - 1 ? ' Remember: ' + L.tip : ''); }
-function rdLearnSay() { const p = P(); if (RD && RD.phase === 'learn' && !S.mute && (RD.level < MBRead.PHON || p.auto)) setTimeout(() => speak(rdLearnText()), 250); }
+function rdLearnSay() { const p = P(); if (RD && RD.phase === 'learn' && !quiet() && (RD.level < MBRead.PHON || p.auto)) setTimeout(() => speak(rdLearnText()), 250); }
 function renderReadLearn() {
  const r = RD, L = MBRead.LESSONS[r.level], st = L.steps[r.step], last = r.step === L.steps.length - 1;
  const dots = L.steps.map((_, i) => `<i class="${i < r.step || i <= r.seen && i !== r.step ? 'ok' : i === r.step ? 'now' : ''}"></i>`).join('') + '<i class="chk" title="Check"></i>';
@@ -1956,7 +1963,7 @@ function rdLessonAfter() {
  if (r.results[r.results.length - 1] === 0 && r.n < RD_CHECK) { // a miss: look at the example again before going on
   const ex = L.steps.find(s => s.show.story) || L.steps[1];
   show(`<h2>Remember</h2><p style="font-size:21px">\u2b50 ${esc(L.tip)}</p>${rdShowHTML(ex.show)}<div class="btns"><button class="big go" id="lrem">Keep going</button></div>`);
-  if (!S.mute) speak('Remember. ' + L.tip);
+  if (!quiet()) speak('Remember. ' + L.tip);
   $('lrem').onclick = () => { hide(); go(); };
   return;
  }
@@ -2035,7 +2042,7 @@ function parents() {
   <span>Today: <b>${dayInfo(p).n}</b> questions · All time: ${p.total} · Best streak: ${p.best} · Lessons done: ${les} · Adventure stars: ${advStars} · Trophies: ${TROPHIES.filter(t => p.tro[t.id]).length} of ${TROPHIES.length}${p.tro.uber ? ' + Galaxy Champion' : ''}</span>
   ${report(p)}
   ${readReport(p)}
-  <label><input type="checkbox" data-auto="${p.id}" ${p.auto ? 'checked' : ''}> Read questions out loud automatically</label>
+  ${readAlongHTML(p)}
   <div class="acts"><button data-a="place" data-id="${p.id}">Run level check</button><button data-a="dn" data-id="${p.id}">Level down</button><button data-a="up" data-id="${p.id}">Level up</button><button data-a="rplace" data-id="${p.id}">Run reading check</button><button data-a="rdn" data-id="${p.id}">Reading level down</button><button data-a="rup" data-id="${p.id}">Reading level up</button><button data-a="c" data-id="${p.id}">+20 coins</button><button data-a="del" data-id="${p.id}">Delete player</button></div></div>`;
  };
  show(`<h2>Grown-ups</h2><div class="stats">${S.ps.map(row).join('') || '<p>No players yet.</p>'}
@@ -2046,7 +2053,7 @@ function parents() {
   if (e.target.closest('#bksave')) { saveBackup().then(m => { if ($('bkmsg')) { $('bkmsg').className = 'mute'; $('bkmsg').textContent = m; } }); return; }
   const sn = e.target.closest('[data-snap]'); if (sn) { const x = snaps()[+sn.dataset.snap]; let data = null; try { data = JSON.parse(x.raw); } catch (er) {} if (!data) { $('bkmsg').className = 'warn'; $('bkmsg').textContent = "That copy can't be read. It's kept in case it can be repaired."; return; } restoreBackup(JSON.stringify({app: BK_APP, saved: new Date(x.d).toISOString(), data})); return; }
   if (e.target.closest('#bkload')) { const f = $('bkfile'); f.value = ''; f.click(); return; }
-  const c = e.target.closest('[data-auto]'); if (c) { const p = S.ps.find(x => x.id === c.dataset.auto); p.auto = c.checked; save(); return; }
+  const ra = e.target.closest('[data-ra]'); if (ra) { const p = S.ps.find(x => x.id === ra.dataset.id); p.quiet = ra.dataset.ra === 'off'; p.auto = ra.dataset.ra === 'all'; save(); const g = ra.parentElement; g.outerHTML = readAlongHTML(p); return; }
   const b = e.target.closest('[data-a]'); if (!b) return; const p = S.ps.find(x => x.id === b.dataset.id); const a = b.dataset.a;
   if (a === 'up' && p.level < M.L.length - 1) { p.level++; p.rec = []; p.retry = []; }
   if (a === 'dn' && p.level > 0) { p.level--; p.rec = []; p.retry = []; }

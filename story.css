@@ -211,3 +211,9 @@ body:not(:has(.quest)) header{color:var(--ink)}
 body:not(:has(.quest)) header h1{text-shadow:none}
 body:not(:has(.quest)) #coins{background:#ffe9a6;color:#523200}
 @media(min-width:561px) and (max-width:1100px){header h1{font-size:clamp(24px,3.3vw,40px)}}
+/* Grown-ups: per-child read along switch */
+.readAlong{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0}
+.readAlong b{width:100%}
+.readAlong button{min-height:48px;padding:6px 16px;border-radius:16px;font-weight:800;background:light-dark(#fff,#ffffff1f);color:inherit;border:3px solid light-dark(#c9d6e6,#ffffff40);box-shadow:0 3px 0 #16364c1f}
+.readAlong button[aria-pressed=true]{background:#a6f2ce;color:#103554;border-color:#ffc83d}
+.readAlong .mute{width:100%;font-size:15px}
